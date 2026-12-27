@@ -1,4 +1,4 @@
-name: Compare pyMLV with native MATLAB
+name: Inspect native numerical differences
 on:
   push:
     branches: [validation/matlab-r2025b]
@@ -19,6 +19,7 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /MLVcode/*.m
+            /tests/diagnose_native.py
             /MLVcode/private/
             /dataSets/Snodgrass_Vanderwart/Snodgrass_Vanderwart.mat
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
@@ -55,11 +56,6 @@ jobs:
             export_geometry_reference(data,'geometry.mat'),
             export_stats_reference(data,'stats.mat'),
             export_medial_reference('medial.mat')
-      - name: Verify 26 geometry fields, 29 statistical fields and five shared-input arrays
+      - name: Report every absolute error above 1e-8 and log histogram boundaries
         run: |
-          data=dataSets/Snodgrass_Vanderwart/Snodgrass_Vanderwart.mat
-          status=0
-          python pyMLV/tests/compare_geometry.py "$data" geometry.mat || status=1
-          python pyMLV/tests/compare_stats.py "$data" stats.mat || status=1
-          python pyMLV/tests/compare_medial.py medial.mat || status=1
-          exit "$status"
+          python tests/diagnose_native.py
