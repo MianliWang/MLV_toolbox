@@ -2,6 +2,7 @@ name: Native MATLAB validation
 on:
   push:
     branches: [validation/matlab-r2025b]
+    paths: ['tests/run_native_validation.m', '.github/workflows/native.yml', 'MLVcode/**']
 permissions:
   contents: read
 jobs:
