@@ -21,7 +21,7 @@ disp(j.minAngle)      % original 0, corrected 90
 
 Endpoint directions already use the toolbox's counterclockwise convention. For a junction at `p` inside a bar, the outgoing ray to endpoint `q` has Cartesian components `[qx-px, py-qy]` because image y increases downward. The original calculation reverses the horizontal component of these interior rays. This changes their angular relation to the stem. The [toolbox paper](https://doi.org/10.3389/fcomp.2023.1140723) describes directed segment orientations and the minimum angle between incident segments.
 
-[The sweep](mlv_angle_sweep.m) rotates both vectors about a fixed point by 0° through 180° in one-degree steps. At a tolerance of 10⁻⁷ degrees the original misses 178 of 181 cases. The full branch misses zero, with a maximum absolute error of 4.27 × 10⁻¹⁴ degrees or less. These are deterministic geometric checks.
+[The sweep](mlv_angle_sweep.m) rotates both vectors about a fixed point by 0° through 180° in one-degree steps. At a tolerance of 10⁻⁷ degrees the original misses 178 of 181 cases. The isolated patch and the full branch both miss zero. The maximum absolute error on this sweep was 5.69 × 10⁻¹⁴ degrees or less in MATLAB R2025b and 4.27 × 10⁻¹⁴ degrees or less on the full branch in GNU Octave. These bounds apply to the synthetic sweep only.
 
 ## Check against real drawings
 
@@ -79,7 +79,7 @@ summary = validate_mlv_dataset(data,fullfile(pwd,'..','mlv-baseline'), ...
     fullfile(pwd,'..','mlv-recheck.csv'));
 ```
 
-The recorded parent run distributed the drawings over five Octave processes with the same per-drawing computation as [capture_mlv_reference](capture_mlv_reference.m). Two candidate runs produced byte-identical CSV files. Calling `validate_mlv_dataset(data)` without a reference directory compares against bundled properties and leaves the old horizontal mass unavailable.
+The recorded Octave parent run distributed the drawings over five Octave processes with the same per-drawing computation as [capture_mlv_reference](capture_mlv_reference.m). Two candidate runs produced byte-identical CSV files. Calling `validate_mlv_dataset(data)` without a reference directory compares against bundled properties and leaves the old horizontal mass unavailable.
 
 ## Test scope and limits
 
@@ -87,13 +87,36 @@ GNU Octave 11.3.0 on Windows with image 2.20.0, statistics 1.8.3, datatypes 1.2.
 
 | Suite | Coverage |
 |---|---|
-| [Angles](test_mlv_angles.m) | Rotation sweep, oblique T, drawing order, segment reversal and short rays |
+| [Angles](test_mlv_angles.m) | Rotation sweep, 160° and 200° boundaries, oblique T, drawing order, segment reversal and short rays |
 | [Junctions](test_mlv_junctions.m) | T, Y, X, Arrow, Star, ignored L and self-crossing, six merge orders, padded bounding boxes against exhaustive enumeration |
 | [Statistics](test_mlv_statistics.m) | Missing values, zero lengths, bin edges, custom counts, table shapes and CSV/MAT round trips using six generated category fixtures |
 | [Geometry](test_mlv_geometry.m) | Repeated vertices, integer input, aperture chords, rotations, translations, split budgets and exact quarter cuts |
 | [SVG](test_mlv_svg.m) | Rotation pivots, nested transforms, coordinate lists, degenerate arcs, 72 parametric arcs and the repository's 12-contour test pattern |
 | [Images](test_mlv_images.m) | Two-line PNG tracing, duplicate candidates, edge labels, density maps, branch scores, skeletons, projections and batch output shapes |
 
-A separate smoke test on `images/example_LD.png` returned 1,275 contours before and after the changes. The updated pipeline produced 1,782 segments, 586 junctions and finite curvatures. The count comparison alone does not imply identical traced geometry.
+## Native MATLAB results
 
-MATLAB R2025b's static analyzer parsed 76 source and test files with advisory findings. Native execution was unavailable because MATLAB could not contact MathWorks services (5202). Under Octave the test runner temporarily provides a JDK XML adapter and a restricted test double for integer, axis-aligned, one-pixel lines. Octave's table export uses its own metadata header. These checks do not establish parity with MATLAB's XML parser, `insertShape`, or CSV writer. The RGB models (SAM and Structured Edge Detection), trained regression models, taper smoothing, interactive plotting, live scripts and other complete datasets remain unverified. The older RGB model's path and threshold loop received static review only. No training, perceptual experiment or human-gaze validation was performed.
+The [Windows](https://github.com/MianliWang/MLV_toolbox/actions/runs/52160264147/job/161291293918) and [Linux](https://github.com/MianliWang/MLV_toolbox/actions/runs/52160264157/job/161291293978) R2025b Update 7 runs each passed all 13 stages in the [native runner](https://github.com/MianliWang/MLV_toolbox/blob/cc157d377ea667f8832d0e2826860757eaeeab69/tests/run_native_validation.m). These runs used the Image Processing, Computer Vision, and Statistics and Machine Learning toolboxes. The workflow checkout had the same toolbox sources, regression tests and Live Scripts as [the tested fixes](https://github.com/MianliWang/MLV_toolbox/tree/82bb59beac1c746b7b9c1498a3c59296a3c0b0b4).
+
+- Both operating systems reproduced the parent, isolated and full-branch counts above. The other stages cover all six test suites, fitting and predicting a synthetic linear model, splitting by a length budget, exporting an orientation figure, taper on a constant-radius branch and tracing the sample PNG.
+- The Linux run also executed `getcontourfeatures_Single.mlx` and `getMedialAxis.mlx`. The former now assigns the length and orientation labels in the same order as the data and uses the correct directory case. The check reads the 29-column CSV, compares its first two groups with their underlying histograms and checks the two output PNG paths. The latter checks for a nonempty skeleton and finite flux.
+- On a separate Windows R2025b Update 4 desktop, 14 of 18 stages ran successfully, including fresh geometry and statistics exports for Python. The image suite and PNG tracing lacked `imbinarize`, SAM lacked `imsegsam`, and the local subset lacked the Structured Edge model file. Those four stages were verified on hosted MATLAB with the dependencies present. The first 18 columns of the desktop comparison agree exactly with the [Octave CSV](snodgrass_comparison.csv) for all 260 rows. The largest difference in the remaining length columns was below 1.1 × 10⁻¹⁰ pixels.
+
+### Datasets and image examples
+
+An [extended Linux run](https://github.com/MianliWang/MLV_toolbox/actions/runs/52157865527/job/161283615103), before the final angular tie rules, recomputed 30 MAT files containing 3,017 drawings, 678,573 contours, 2,284,239 segments and 394,883 junctions. It checked finite curvature and angle extrema, length conservation and junction histogram totals. [Per-file counts](https://github.com/MianliWang/pyMLV/blob/a2024d72831bbc2e9d52d4ce5661dce8f8488110/tests/matlab_counts.csv) are available for comparison.
+
+| Input and path | Contours | Segments | Junctions |
+|---|---:|---:|---:|
+| `example_LD.png` in MATLAB | 880 | 1,402 | 535 |
+| `example_LD.png` in Octave | 1,275 | 1,782 | 586 |
+| `example.jpg` with [Structured Edge Detection](https://github.com/MianliWang/MLV_toolbox/actions/runs/52157865527/job/161283615103) in MATLAB | 930 | 1,758 | 558 |
+| `example.jpg` with [SAM](https://github.com/MianliWang/MLV_toolbox/actions/runs/52157865527/job/161283615400) in MATLAB | 524 | 897 | 288 |
+
+For the PNG, the original and repaired MATLAB runs produced identical coordinates and contour grouping. The Octave count was stable before and after the changes, but differs from MATLAB. The Octave suite uses a JDK XML adapter and an axis-aligned line rendering fixture when the native functions are absent. Use the MATLAB runs for native XML, rasterization and CSV behavior. The [RGB Live Script](https://github.com/MianliWang/MLV_toolbox/actions/runs/52159443270/job/161288669092) also completed with 524 contours. Single-image examples test execution and output structure only.
+
+### Numerical boundaries and Python
+
+The [paired comparison](https://github.com/MianliWang/MLV_toolbox/actions/runs/52160264166/job/161291293872) checks 26 geometry fields and 29 statistical fields on the 260 objects. To handle roundoff at angular boundaries, both implementations treat differences within 10⁻¹²° as ties when voting for the lower histogram bin or assigning the inclusive T label at 160° and 200°. Raw angles are preserved. A [previous run](https://github.com/MianliWang/MLV_toolbox/actions/runs/52159443847/job/161288670498) shows the triggering case at drawing 27, junction 52.
+
+A [second comparison](https://github.com/MianliWang/MLV_toolbox/actions/runs/52160821278/job/161293083890) checked all 29 statistical fields per drawing across all 30 MAT files after the boundary changes. All 3,017 drawings passed at absolute tolerance 10⁻⁸, with a maximum absolute difference of approximately 1.09 × 10⁻¹⁰. The full segment-level geometry comparison covers the 260 objects. Curvature on near-coincident vertices can fail a strict absolute comparison. The [Python validation notes](https://github.com/MianliWang/pyMLV/blob/fix/contour-geometry-validation/tests/VALIDATION.md) give per-segment errors, the relative and turn-angle checks, and the strict reproduction command. Neither cross-language agreement nor a successful demo establishes perceptual validity, accuracy on unseen images or the effect on a published experiment.

@@ -7,7 +7,7 @@ The Mid-level Vision Toolbox (MLVToolbox) was created by the BWLab at the Univer
 
 The [junction-angle example and validation report](tests/VALIDATION.md) explain how a rotated right-angle T can yield a minimum angle of zero. The [isolated fix and regression test](https://github.com/MianliWang/MLV_toolbox/commit/eae44bc2494b5b8269af86ce39c40806eca0a23d) can be reviewed separately. The full branch includes additional changes to geometry, histograms, SVG import and image processing.
 
-To run the six regression suites from this folder, use `addpath(fullfile(pwd,'tests')); run_mlv_tests`. The recorded runs used GNU Octave. See the report for dependencies, test substitutes and the remaining MATLAB checks. Existing MAT datasets retain their original cached properties.
+To run the six regression suites from this folder, use `addpath(fullfile(pwd,'tests')); run_mlv_tests`. All six suites passed in MATLAB R2025b on [Windows](https://github.com/MianliWang/MLV_toolbox/actions/runs/52160264147/job/161291293918) and [Linux](https://github.com/MianliWang/MLV_toolbox/actions/runs/52160264157/job/161291293978). The report covers dependencies, GNU Octave test substitutes, image examples and [paired Python checks](https://github.com/MianliWang/pyMLV/blob/fix/contour-geometry-validation/tests/VALIDATION.md). Existing MAT datasets retain their original cached properties.
 
 ## Table of Contents
 - [Requirements](#Requirements)
