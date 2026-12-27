@@ -1,0 +1,65 @@
+name: Compare pyMLV with native MATLAB
+on:
+  push:
+    branches: [validation/matlab-r2025b]
+    paths: ['.github/workflows/python-comparison.yml']
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      MPLBACKEND: Agg
+      OPENBLAS_NUM_THREADS: 1
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /MLVcode/*.m
+            /MLVcode/private/
+            /dataSets/Snodgrass_Vanderwart/Snodgrass_Vanderwart.mat
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          repository: MianliWang/pyMLV
+          ref: b546fe7399d559f23a344a44a7136c0b2c772eca
+          path: pyMLV
+          sparse-checkout: |
+            MLVcode
+            tests
+            demos
+            dataSets/Snodgrass_Vanderwart
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Check inputs and run Python tests in a clean environment
+        working-directory: pyMLV
+        run: |
+          cmp dataSets/Snodgrass_Vanderwart/Snodgrass_Vanderwart.mat ../dataSets/Snodgrass_Vanderwart/Snodgrass_Vanderwart.mat
+          python -m pip install -r requirements-test.txt numpy==2.1.1 scipy==1.15.2 pandas==2.2.3 matplotlib==3.10.0 pillow==11.1.0 scikit-learn==1.6.1 pytest==8.3.5
+          python -m pytest -q -W error
+          python -W error demos/contour_example.py
+      - uses: matlab-actions/setup-matlab@31e8a613854930ab264642ff7484d4461689f95c
+        with:
+          release: R2025b
+          products: Image_Processing_Toolbox Statistics_and_Machine_Learning_Toolbox
+      - name: Export fresh MATLAB measurements
+        uses: matlab-actions/run-command@6ae2bf9f18a9a17cac2dea4f3b7c57b15ab36fde
+        with:
+          command: >-
+            addpath('MLVcode','pyMLV/tests'),
+            data='dataSets/Snodgrass_Vanderwart/Snodgrass_Vanderwart.mat',
+            export_geometry_reference(data,'geometry.mat'),
+            export_stats_reference(data,'stats.mat'),
+            export_medial_reference('medial.mat')
+      - name: Verify 26 geometry fields, 29 statistical fields and five shared-input arrays
+        run: |
+          data=dataSets/Snodgrass_Vanderwart/Snodgrass_Vanderwart.mat
+          status=0
+          python pyMLV/tests/compare_geometry.py "$data" geometry.mat || status=1
+          python pyMLV/tests/compare_stats.py "$data" stats.mat || status=1
+          python pyMLV/tests/compare_medial.py medial.mat || status=1
+          exit "$status"
