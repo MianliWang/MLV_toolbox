@@ -1,0 +1,49 @@
+name: MATLAB R2025b on Windows
+on:
+  push:
+    branches: [validation/matlab-r2025b]
+    paths: ['.github/workflows/windows.yml', 'tests/run_native_validation.m', 'MLVcode/**']
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: windows-2025
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /MLVcode/*.m
+            /MLVcode/private/
+            /3rdParty/contour_tracing/
+            /tests/
+            /images/example_LD.png
+            /demos/testPatterns.svg
+            /dataSets/Snodgrass_Vanderwart/Snodgrass_Vanderwart.mat
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          ref: f12418a5e03c2f38e222fed1dffccf42b227cd29
+          path: parent
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /MLVcode/*.m
+            /MLVcode/private/
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          ref: eae44bc2494b5b8269af86ce39c40806eca0a23d
+          path: rays
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /MLVcode/*.m
+            /MLVcode/private/
+      - uses: matlab-actions/setup-matlab@31e8a613854930ab264642ff7484d4461689f95c # v3
+        with:
+          release: R2025b
+          products: Image_Processing_Toolbox Computer_Vision_Toolbox Statistics_and_Machine_Learning_Toolbox
+      - uses: matlab-actions/run-command@6ae2bf9f18a9a17cac2dea4f3b7c57b15ab36fde # v3
+        with:
+          command: addpath('tests'), run_native_validation
