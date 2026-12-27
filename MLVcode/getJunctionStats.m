@@ -89,7 +89,10 @@ else
     if numAngleBins == 1
         angleHist = nnz(~isnan(angles));
     else
-        angleHist = hist(angles,angleBins);
+        % atan2d and the subtraction of two rays can move an exact
+        % midpoint by a few ulps. Break near-ties toward the lower bin
+        % like hist does for an exact tie. Leave the measured angles intact.
+        angleHist = hist(double(angles)-4*eps(360),angleBins);
     end
     vecLD.junctionAngleHistogram = angleHist;
     vecLD.normJunctionAngleHistogram = normalizeByContourLength(angleHist,sum(vecLD.contourLengths));

@@ -1,4 +1,4 @@
-name: Inspect native numerical differences
+name: Compare pyMLV with native MATLAB
 on:
   push:
     branches: [validation/matlab-r2025b]
@@ -26,7 +26,7 @@ jobs:
         with:
           persist-credentials: false
           repository: MianliWang/pyMLV
-          ref: b546fe7399d559f23a344a44a7136c0b2c772eca
+          ref: 5e9aa65a2697339bdce6dd879439b8706ff96a94
           path: pyMLV
           sparse-checkout: |
             MLVcode
@@ -56,6 +56,12 @@ jobs:
             export_geometry_reference(data,'geometry.mat'),
             export_stats_reference(data,'stats.mat'),
             export_medial_reference('medial.mat')
-      - name: Report every absolute error above 1e-8 and log histogram boundaries
+      - name: Verify 26 geometry fields, 29 statistical fields and five shared-input arrays
         run: |
-          python tests/diagnose_native.py
+          data=dataSets/Snodgrass_Vanderwart/Snodgrass_Vanderwart.mat
+          status=0
+          python tests/diagnose_native.py || status=1
+          python pyMLV/tests/compare_geometry.py "$data" geometry.mat || status=1
+          python pyMLV/tests/compare_stats.py "$data" stats.mat || status=1
+          python pyMLV/tests/compare_medial.py medial.mat || status=1
+          exit "$status"

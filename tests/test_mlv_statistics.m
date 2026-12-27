@@ -43,6 +43,16 @@ j.contourLengths = j.contourLengths.';
 assert(isequal(h,{1,1}));
 assert(isequal(size(j.normJunctionContourHistograms),[2 1]));
 
+% Allow trigonometric roundoff, but keep genuine above-edge gaps.
+edge = ld;
+edge.junctions = repmat(ld.junctions,1,3);
+edge.junctions(1).minAngle = 90-eps(360);
+edge.junctions(2).minAngle = 90+eps(360);
+edge.junctions(3).minAngle = 90+1e-10;
+[e,h] = getJunctionStats(edge);
+assert(isequal(h{2},[0 0 0 0 0 2 1 0]));
+assert(isequal(e.junctions,edge.junctions));
+
 % Whole contour length vs. segment length, with exact internal bin edges.
 turn = ld;
 turn.numContours = 1;

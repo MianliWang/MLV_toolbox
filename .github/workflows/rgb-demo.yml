@@ -1,0 +1,37 @@
+name: Run RGB Live Script
+on:
+  push:
+    branches: [validation/matlab-r2025b]
+    paths: ['.github/workflows/rgb-demo.yml']
+permissions:
+  contents: read
+jobs:
+  sam:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /MLVcode/*.m
+            /MLVcode/private/
+            /3rdParty/contour_tracing/
+            /tests/
+            /images/example.jpg
+            /setup.m
+            /demos/getLineDrawing.mlx
+      - uses: matlab-actions/setup-matlab@31e8a613854930ab264642ff7484d4461689f95c # v3
+        id: setup
+        with:
+          release: R2025b
+          products: Image_Processing_Toolbox Computer_Vision_Toolbox Statistics_and_Machine_Learning_Toolbox Deep_Learning_Toolbox Image_Processing_Toolbox_Model_for_Segment_Anything_Model
+      - name: Run the supplied Live Script in a fresh MATLAB session
+        uses: matlab-actions/run-command@6ae2bf9f18a9a17cac2dea4f3b7c57b15ab36fde
+        with:
+          command: >-
+            addpath('demos'), set(groot,'DefaultFigureVisible','off'),
+            getLineDrawing,
+            assert(vecLD.numContours>0 && vecLD.numContours==numel(vecLD.contours)),
+            fprintf('PASS RGB Live Script, %d contours\n',vecLD.numContours)
