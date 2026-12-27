@@ -31,6 +31,8 @@ function Junctions = computeJunctionAnglesTypes(Junctions,vecLD)
 
 Thresh = 2; % threshold (in pixels) for when to consider a point to be on the junction
 Thresh2 = Thresh * Thresh;
+% Treat roundoff at the inclusive T boundaries as a tie, in degrees.
+angleTolerance = 1e-12;
 
 removeJunctions = [];
 
@@ -103,9 +105,9 @@ for j = 1:length(Junctions)
             removeJunctions = [removeJunctions,j];
 
         case 3
-            if Junctions(j).maxAngle < 160
+            if Junctions(j).maxAngle < 160-angleTolerance
                 Junctions(j).type = 'Y';
-            elseif Junctions(j).maxAngle <= 200
+            elseif Junctions(j).maxAngle <= 200+angleTolerance
                 Junctions(j).type = 'T';
             else
                 Junctions(j).type = 'Arrow';

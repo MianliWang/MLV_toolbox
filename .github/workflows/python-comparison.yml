@@ -26,7 +26,7 @@ jobs:
         with:
           persist-credentials: false
           repository: MianliWang/pyMLV
-          ref: 5e9aa65a2697339bdce6dd879439b8706ff96a94
+          ref: a2024d72831bbc2e9d52d4ce5661dce8f8488110
           path: pyMLV
           sparse-checkout: |
             MLVcode

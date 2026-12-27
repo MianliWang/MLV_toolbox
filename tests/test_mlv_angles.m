@@ -28,6 +28,20 @@ for theta = 0:15:165
     end
 end
 
+% A rotation cannot change a three-ray label at an inclusive boundary.
+fixed = struct('position',[32 32],'contourIDs',1:3,'segmentIDs',[1 1 1]);
+edges = [160-1e-10 160 200 200+1e-10];
+labels = {'Y','T','T','Arrow'};
+for k = 1:numel(edges)
+    gap = edges(k);
+    for theta = 0:179
+        dirs = theta + [0 gap 180+gap/2];
+        lines = arrayfun(@(a) [32 32 32+12*cosd(a) 32-12*sind(a)],dirs,'UniformOutput',false);
+        j = computeJunctionAnglesTypes(fixed,computeOrientation(drawing(lines)));
+        assert(strcmp(j.type,labels{k}) && abs(j.maxAngle-gap) < 1e-12);
+    end
+end
+
 % Both ends of the short ray are within 2 pixels. Reversing its order
 % must not turn a Y into an Arrow.
 v = drawing({[10 10 20 10],[10 10 5 2],[10 10 9 11]});
