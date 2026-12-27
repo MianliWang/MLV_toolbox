@@ -39,7 +39,7 @@ jobs:
         working-directory: pyMLV
         run: |
           cmp dataSets/Snodgrass_Vanderwart/Snodgrass_Vanderwart.mat ../dataSets/Snodgrass_Vanderwart/Snodgrass_Vanderwart.mat
-          python -m pip install -r requirements-test.txt numpy==2.1.1 scipy==1.15.2 pandas==2.2.3 matplotlib==3.10.0 pillow==11.1.0 scikit-learn==1.6.1 pytest==8.3.5
+          python -m pip install -r requirements-test.txt numpy==2.1.1 scipy==1.15.2 pandas==2.2.3 matplotlib==3.10.0 pillow==11.1.0 scikit-learn==1.6.1 pytest==8.3.5 pyparsing==3.2.1 joblib==1.4.2 python-dateutil==2.9.0.post0 threadpoolctl==3.5.0
           python -m pytest -q -W error
           python -W error demos/contour_example.py
       - uses: matlab-actions/setup-matlab@31e8a613854930ab264642ff7484d4461689f95c
