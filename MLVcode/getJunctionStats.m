@@ -89,10 +89,11 @@ else
     if numAngleBins == 1
         angleHist = nnz(~isnan(angles));
     else
-        % atan2d and the subtraction of two rays can move an exact
-        % midpoint by a few ulps. Break near-ties toward the lower bin
-        % like hist does for an exact tie. Leave the measured angles intact.
-        angleHist = hist(double(angles)-4*eps(360),angleBins);
+        % Within 1e-12 degrees of a midpoint, use hist's lower bin.
+        % This covers roundoff from coordinates and both ray directions.
+        % Apply the tolerance only to binning, never to the measured rays.
+        tieTolerance = 1e-12;
+        angleHist = hist(double(angles)-tieTolerance,angleBins);
     end
     vecLD.junctionAngleHistogram = angleHist;
     vecLD.normJunctionAngleHistogram = normalizeByContourLength(angleHist,sum(vecLD.contourLengths));
