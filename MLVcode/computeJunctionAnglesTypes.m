@@ -9,9 +9,9 @@ function Junctions = computeJunctionAnglesTypes(Junctions,vecLD)
 %   lengths.
 %
 % Return:
-%   Junctions - the same junctions with fields types, minAngle and maxAngle added
+%   Junctions - the same junctions with fields angles, type, minAngle and maxAngle added
 %                junction type based on maxAngle a, one of 
-%                'T': T junction - three segments: 160 < a < 200
+%                'T': T junction - three segments: 160 <= a <= 200
 %                'Arrow': arrow juctions - three segments: a > 200
 %                'Y': Y junctions - three segments: a < 160
 %                'X': X junctions - four segments.
@@ -42,11 +42,13 @@ for j = 1:length(Junctions)
         thisS = Junctions(j).segmentIDs(s);
 
         % the coordinates of the segment we care about here.
-        thisSeg = vecLD.contours{thisC}(thisS,:);
+        thisSeg = double(vecLD.contours{thisC}(thisS,:));
         dist1 = sum((p - thisSeg(1:2)).^2);
         dist2 = sum((p - thisSeg(3:4)).^2);
 
-        if dist1 < Thresh2   % the start point of this segment is near the junction point
+        % Both ends of a short segment may be within the threshold. Use
+        % the nearer one, retaining the start point for an exact tie.
+        if dist1 < Thresh2 && dist1 <= dist2
             junctionOris(end+1) = mod(vecLD.orientations{thisC}(thisS),360);
 
             % if there is a previous segment, it should be taken into account
@@ -117,3 +119,8 @@ for j = 1:length(Junctions)
     end
 end
 Junctions = Junctions(setdiff([1:length(Junctions)],removeJunctions));
+if isempty(Junctions)
+    % Keep the same fields when no intersections survive (including Ls).
+    Junctions = struct('position',{},'contourIDs',{},'segmentIDs',{}, ...
+                       'angles',{},'minAngle',{},'maxAngle',{},'type',{});
+end

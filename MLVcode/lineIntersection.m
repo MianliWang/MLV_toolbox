@@ -30,6 +30,14 @@ function Position = lineIntersection(queryLine,refLine,RE,AE)
 %------------------------------------------------------
 
 
+if nargin < 3
+    RE = 0.3;
+end
+if nargin < 4
+    AE = 2; % direct calls only; detectJunctions passes its own AE
+end
+queryLine = double(queryLine);
+refLine = double(refLine);
 eps = 1e-4;
 
 Ay = queryLine(3) - queryLine(1);
@@ -41,7 +49,11 @@ Cx = refLine(2) - queryLine(2);
 
 D = Ay * Bx - Ax * By;
 
-warning('off','MATLAB:divideByZero'); % divide by zero is okay here
+if D == 0
+    % Parallel, collinear or zero-length segments have no unique crossing.
+    Position = [];
+    return;
+end
 a = (Bx * Cy - By * Cx) / D;
 b = (Ax * Cy - Ay * Cx) / D;
 
@@ -79,4 +91,3 @@ if (-at<=a) && (a<=1+at) && (-bt <= b) && (b <= 1+bt)
 else
     Position=[];
 end
-

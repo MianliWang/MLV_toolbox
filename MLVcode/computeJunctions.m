@@ -11,9 +11,11 @@ function vecLD = computeJunctions(vecLD)
 %   contourIDs - vector of IDs of contours involved in the junction
 %   segmentIDs - vector of IDs of the segments within these contours
 %   position   - location of the junction [x,y]
-%   angle      - smallest angle of the junction
+%   angles     - angles between successive outgoing rays in degrees
+%   minAngle   - smallest angle of the junction
+%   maxAngle   - largest angle of the junction
 %   type       - based on the largest angle a, one of: 
-%                'T': T junction - three segments: 160 < a < 200
+%                'T': T junction - three segments: 160 <= a <= 200
 %                'Y': Y junctions - three segments: a < 160
 %                'X': X junctions - four segments.
 %                'Arrow': arrow juctions - three segments: a > 200
@@ -34,7 +36,7 @@ function vecLD = computeJunctions(vecLD)
 if ~isfield(vecLD,'orientations')
     vecLD = computeOrientation(vecLD);
 end
-if ~isfield(vecLD,'lengths')
+if ~isfield(vecLD,'lengths') || ~isfield(vecLD,'contourLengths')
     vecLD = computeLength(vecLD);
 end
 
@@ -48,4 +50,3 @@ jcts = cleanupJunctions(jcts);
 
 % 3. measure angles and classify junctions
 vecLD.junctions = computeJunctionAnglesTypes(jcts,vecLD);
-

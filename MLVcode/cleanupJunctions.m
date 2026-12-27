@@ -1,7 +1,7 @@
 function cleanedJunctions = cleanupJunctions(Junctions, Thresh)
 % cleanedJunctions = cleanupJunctions(Junctions, Thresh)
 %       cleans up junctions by merging junctions that are within Thresh pixels of
-%       each other.
+%       each other, including links through intermediate detections.
 % -----------------------------------------------------
 % This file is part of the Mid Level Vision Toolbox: 
 % http://www.mlvtoolbox.org
@@ -35,31 +35,44 @@ if nargin < 2
 end
 Thresh2 = Thresh*Thresh;
 
-% determine which junctions need to be merged
-mergeMatrix = false(length(Junctions));
-for j1 = 1:length(Junctions)
-    for j2 = j1+1:length(Junctions)
-        mergeMatrix(j1,j2) = (sum((Junctions(j1).position - Junctions(j2).position).^2) <= Thresh2);
+% Proximity is undirected. Grow each connected component in either
+% index direction without recursion or a dense adjacency matrix.
+n = numel(Junctions);
+if n < 2
+    cleanedJunctions = Junctions;
+    return;
+end
+positions = reshape([Junctions.position],2,n);
+unvisited = true(1,n);
+isolated = true(1,n);
+queue = zeros(1,n);
+equivalenceClasses = {};
+for seed = 1:n
+    if ~unvisited(seed)
+        continue;
+    end
+    queue(1) = seed;
+    unvisited(seed) = false;
+    head = 1;
+    tail = 1;
+    while head <= tail
+        j = queue(head);
+        dx = positions(1,:) - positions(1,j);
+        dy = positions(2,:) - positions(2,j);
+        neighbors = find(unvisited & (dx.^2 + dy.^2 <= Thresh2));
+        unvisited(neighbors) = false;
+        queue(tail + (1:numel(neighbors))) = neighbors;
+        tail = tail + numel(neighbors);
+        head = head + 1;
+    end
+    if tail > 1
+        isolated(queue(1:tail)) = false;
+        equivalenceClasses{end+1} = queue(1:tail);
     end
 end
 
-% determine equivalence classes
-equivalenceClasses = {};
-isJunctionAvailable = true(1,length(Junctions));
-while any(mergeMatrix(:))
-    [j1,~] = ind2sub(size(mergeMatrix),find(mergeMatrix,1));
-    [equivalenceClasses{end+1},mergeMatrix,isJunctionAvailable] = recursiveClasses(j1,mergeMatrix,isJunctionAvailable);
-end
-
-% double check that they are all disjoint
-equJuncts = [equivalenceClasses{:}];
-uniqueEquJuncts = unique(equJuncts);
-if numel(uniqueEquJuncts) < numel(equJuncts)
-    error('Equivalence classes of junctions are not disjoint.');
-end
-
-% initialize the resulting junctions with all jucntions that do not have neighbors
-cleanedJunctions = Junctions(isJunctionAvailable);
+% Preserve the convention of returning isolated junctions first.
+cleanedJunctions = Junctions(isolated);
 
 % now actually merge junctions that are in equivalence classes
 for cl = 1:length(equivalenceClasses)
@@ -84,25 +97,3 @@ for cl = 1:length(equivalenceClasses)
     cleanedJunctions(end+1) = thisJunct;
 end
 end
-
-
-function [allJs,mergeMatrix,isJunctionAvailable] = recursiveClasses(J,mergeMatrix,isJunctionAvailable)
-if isJunctionAvailable(J)
-    allJs = J;
-    isJunctionAvailable(J) = false;
-else
-    allJs = [];
-    return;
-end
-newJs = find(mergeMatrix(J,:));
-mergeMatrix(J,:) = false;
-mergeMatrix(:,J) = false;
-for i = 1:numel(newJs)
-    [thisJs,mergeMatrix] = recursiveClasses(newJs(i),mergeMatrix,isJunctionAvailable);
-    isJunctionAvailable(thisJs) = false;
-    allJs = [allJs,thisJs];
-end
-end
-
-
-

@@ -1,6 +1,8 @@
 function test_mlv_angles()
 % Check outgoing rays independently of the detector optimizations.
 tol = 1e-9;
+sweep = mlv_angle_sweep();
+assert(max(abs(sweep(:,2)-90)) < tol);
 
 % Oblique T: one interior crossing and one endpoint, with image y down.
 v = drawing({[1 1 11 11], [6 6 11 1]});
@@ -25,6 +27,15 @@ for theta = 0:15:165
         assert(max(abs(sort(j.angles)-[65 115 180])) < tol);
     end
 end
+
+% Both ends of the short ray are within 2 pixels. Reversing its order
+% must not turn a Y into an Arrow.
+v = drawing({[10 10 20 10],[10 10 5 2],[10 10 9 11]});
+first = computeJunctions(v);
+v.contours{3} = [9 11 10 10];
+second = computeJunctions(v);
+assert(strcmp(first.junctions.type,'Y') && strcmp(second.junctions.type,'Y'));
+assert(max(abs(first.junctions.angles-second.junctions.angles)) < tol);
 
 end
 
