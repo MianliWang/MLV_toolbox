@@ -76,10 +76,10 @@ for j = 1:length(Junctions)
                 
 
         else
-            % both end points of the segment are far away from the junction point - need
-            % to split the segment and compute the orientations of both fractions
-            junctionOris(end+1) = mod(atan2d((p(2)-thisSeg(2)),(p(1)-thisSeg(1))),360);
-            junctionOris(end+1) = mod(atan2d((p(2)-thisSeg(4)),(p(1)-thisSeg(3))),360);
+            % Both rays start at p. As in computeOrientation, x increases
+            % to the right and image y must be negated for atan2d.
+            junctionOris(end+1) = mod(atan2d(p(2)-thisSeg(2),thisSeg(1)-p(1)),360);
+            junctionOris(end+1) = mod(atan2d(p(2)-thisSeg(4),thisSeg(3)-p(1)),360);
         end
     end
 
