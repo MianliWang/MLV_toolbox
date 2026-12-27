@@ -3,8 +3,11 @@
 
 The Mid-level Vision Toolbox (MLVToolbox) was created by the BWLab at the University of Toronto as a tool for researchers to extract structural properties of contours such as orientation, length, curvature and junctions present in images. MLVToolbox allows researchers to quantify the presence of perceptual organization cues such as mirror symmetry, ribbon symmetry, and taper symmetry using medial axis properties of contours in naturalistic images. MLVToolbox also provides researchers with a free and easy way to extract visual statistics that underlie our experience of surfaces, objects, scenes and even works of art. It will facilitate reproducible experimental stimulus sets using built-in functions that manipulate contours in images based on one or several mid-level vision properties. In addition, MLVToolbox offers several visualization functions for tracing contour orientations, lengths, curvature, junctions, as well as, medial axis properties on computer-generated and artist-generated line drawings. A contour extraction functionality helps users obtain computer-generated line drawings from real-world photographs. To encourage researcher's exploration of its potential, we have provided several example datasets produced using the MLVToolbox.
 
-We are working on the python version and we have a plan to release the python version soon.<br> 
-*_Please stay tuned for updates!_* 
+## Validation on this fork
+
+The [junction-angle example and validation report](tests/VALIDATION.md) explain how a rotated right-angle T can yield a minimum angle of zero. The [isolated fix and regression test](https://github.com/MianliWang/MLV_toolbox/commit/eae44bc2494b5b8269af86ce39c40806eca0a23d) can be reviewed separately. The full branch includes additional changes to geometry, histograms, SVG import and image processing.
+
+To run the six regression suites from this folder, use `addpath(fullfile(pwd,'tests')); run_mlv_tests`. The recorded runs used GNU Octave. See the report for dependencies, test substitutes and the remaining MATLAB checks. Existing MAT datasets retain their original cached properties.
 
 ## Table of Contents
 - [Requirements](#Requirements)
@@ -45,14 +48,14 @@ We now provide two models to compute line drawings:
 
 Segment Anything Model (SAM) (default): Available for all operating systems. The confidence score threshold can be tuned but is set to 0.5 by default.
 ```
-traceLineDrawingFromRGB(fileName);                // default usage
-traceLineDrawingFromRGB(fileName, 'SAM', 0.7);    // usage with tuned score threshold
+traceLineDrawingFromRGB(fileName);                % default usage
+traceLineDrawingFromRGB(fileName, 'SAM', 0.7);    % usage with tuned score threshold
 ```
 
 Structured Edge Detection (older version): Available only on the Windows 10 OS. To use this model, specify it explicitly using the following syntax:
 
 ```
-traceLineDrawings(file, 'StructuredEdgeDetection');
+traceLineDrawingFromRGB(fileName, 'StructuredEdgeDetection');
 ```
 
 *_Please note that the line drawing extraction process can take a while to finish, depending on the image size._*
@@ -60,11 +63,11 @@ traceLineDrawings(file, 'StructuredEdgeDetection');
 Example usage:
 
 ```
-fileName= 'example.jpg';
+fileName = fullfile('images','example.jpg');
 vecLD = traceLineDrawingFromRGB(fileName);
 figure;
 subplot(1,2,1);
-imshow(imread('example.jpg'));
+imshow(imread(fileName));
 subplot(1,2,2);
 drawLinedrawing(vecLD);
 ```
@@ -73,9 +76,9 @@ Output:
 
 <img src='images/example_output_SAM.png' width=70%> 
 
-Note that the drawLineDrawing takes a LineDrawing (LD) data structure (represented as vecLD in the example above), and draws the outcome with specific line width (3 in the example above) and a chosen color ('b' -> which is for blue in Matlab). 
+The example uses the default black lines. For blue lines three pixels wide, use `drawLinedrawing(vecLD,3,[0 0 1])`.
 
-For a runnable matlab live code (.mlx), please refer to the [script](https://github.com/bwlabToronto/MLV_toolbox/blob/main/Demos/getLineDrawing.mlx). 
+The [line drawing live script](demos/getLineDrawing.mlx) provides a runnable example.
 
 **Computing Medial Axis Properties**
 
@@ -84,7 +87,8 @@ For a runnable matlab live code (.mlx), please refer to the [script](https://git
 Using MLV, one can compute accurate AOF-based medial axis transform (MAT) from binary images. These images can either be rendered from LineDrawing (LD) datastructures (check out renderLinedrawing.m function) or be binary images from other sources. Like the example (bunny) above shows, there are some intermediate steps in the process of extracting MAT, including the extraction of the distance map as well as the extraction of the average outward flux map (AOF). This information along with the skeleton is stored in the MAT computed from a binary image. Please see the following example of a mountain scene where the MAT is computed from the binary image. 
 
 ```
-img = imread('images/mountain.png');
+load('dataSets/TorontoScenes/mountains_vecLD.mat','vecLD');
+img = renderLinedrawing(vecLD(11));
 MAT = computeMAT(img,28);
 figure;
 subplot(1,2,1);
@@ -104,7 +108,7 @@ The final MAT includes the following attributes in its data structure:
 - AOF (step c)
 - skeleton (step d)
 
-For a runnable Matlab live code (.mlx) with more examples to run, please refer to the [script](https://github.com/bwlabToronto/MLV_toolbox/blob/main/Demos/getMedialAxis.mlx).
+For a runnable Matlab live code (.mlx) with more examples to run, please refer to the [script](demos/getMedialAxis.mlx).
 
 
 
@@ -120,15 +124,13 @@ To compute medial-axis based properties, the user should first compute MAT repre
 ```
 load('dataSets/TorontoScenes/mountains_vecLD.mat');
 cute = vecLD(11);
-imgLD = renderLinedrawing(cute);
-MAT = computeMAT(imgLD,28);
-[MATcontourImages,MATskeletonImages,skeletalBranches]=computeAllMATproperties(MAT,imgLD);
+[cute,MAT,MATskeletonImages] = computeAllMATfromVecLD(cute);
 figure;
 subplot(1,2,1);
-drawMATproperty(cute, "mirror");
+drawMATproperty(cute, 'mirror');
 title('Mirror Symmetry','FontSize',24);
 subplot(1,2,2);
-drawMATproperty(cute, "parallelism");
+drawMATproperty(cute, 'parallelism');
 title('Parallelism','FontSize',24);
 ```
 
@@ -136,7 +138,7 @@ Output:
 
 <img src='images/mountain_mirror_example.png' width=80%> 
 
-As shown above, we see the local mirror symmetry scores on an example LineDrawing (LD) structure, where colors show low to high scores from blue to red respectively. Check out a more detailed example Matlab Live Script (.mlv) [here](https://github.com/bwlabToronto/MLV_toolbox/blob/main/Demos/getMATScores.mlx). 
+As shown above, we see the local mirror symmetry scores on an example LineDrawing (LD) structure, where colors show low to high scores from blue to red respectively. Check out a more detailed example Matlab Live Script (.mlx) [here](demos/getMedialAxis.mlx).
 
 Similar to medial-axis based properties, one can also compute contour based properties using the MLV toolbox. Please take a look at the following block of code as an example.
 
@@ -155,7 +157,7 @@ Output:
 
 <img src='images/mountain_contour_features_example.png' width=80%> 
 
-Again, check out a more detailed example Matlab Live Script (.mlv) [here](https://github.com/bwlabToronto/MLV_toolbox/blob/main/Demos/getcontourfeatures_Single.mlx). 
+Again, check out a more detailed example Matlab Live Script (.mlx) [here](demos/getcontourfeatures_Single.mlx).
 
 **Manipulating Line Drawings**
 
@@ -198,7 +200,7 @@ Bibtex:
 @article{walther2023mid,
   title={The mid-level vision toolbox for computing structural properties of real-world images},
   author={Walther, Dirk B and Farzanfar, Delaram and Han, Seohee and Rezanejad, Morteza},
-  journal={Frontiers in Computer Sciene},
+  journal={Frontiers in Computer Science},
   volume={5},
   year={2023},
   publisher={Frontiers}

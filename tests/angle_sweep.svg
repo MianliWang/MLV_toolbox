@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 890 446" width="890" height="446" role="img" aria-labelledby="title desc">
+<title id="title">A right-angle T rotated through 180 degrees</title>
+<desc id="desc">At 45 and 135 degrees the original minimum gap falls to zero. The corrected gap stays at 90 degrees throughout.</desc>
+<rect width="890" height="446" fill="white"/>
+<g font-family="Arial, sans-serif" fill="#182e42">
+<text x="42" y="41" font-size="24" font-weight="bold">A right angle should survive rotation</text>
+<text x="42" y="69" font-size="16" fill="#415770">Minimum junction angle in degrees, sampled at 181 rotations of the same T</text>
+<path d="M490 100h32" stroke="#b04c24" stroke-width="3" stroke-dasharray="6 3"/>
+<text x="531" y="105" font-size="15">Original</text>
+<path d="M648 100h32" stroke="#00766e" stroke-width="4"/>
+<text x="689" y="105" font-size="15">Corrected</text>
+<path d="M100 308h720" stroke="#cbd6e0"/><text x="83" y="313" font-size="15" text-anchor="end">0°</text>
+<path d="M100 248h720" stroke="#cbd6e0"/><text x="83" y="253" font-size="15" text-anchor="end">30°</text>
+<path d="M100 188h720" stroke="#cbd6e0"/><text x="83" y="193" font-size="15" text-anchor="end">60°</text>
+<path d="M100 128h720" stroke="#cbd6e0"/><text x="83" y="133" font-size="15" text-anchor="end">90°</text>
+<path d="M100 128v180" stroke="#dbe3eb" stroke-dasharray="3 4"/>
+<text x="100" y="335" font-size="15" text-anchor="middle">0°</text>
+<path transform="translate(100,374) rotate(0)" d="M-19 0h38 M0 0v-19" fill="none" stroke="#182e42" stroke-width="3" stroke-linecap="round"/>
+<path d="M280 128v180" stroke="#dbe3eb" stroke-dasharray="3 4"/>
+<text x="280" y="335" font-size="15" text-anchor="middle">45°</text>
+<path transform="translate(280,374) rotate(-45)" d="M-19 0h38 M0 0v-19" fill="none" stroke="#182e42" stroke-width="3" stroke-linecap="round"/>
+<path d="M460 128v180" stroke="#dbe3eb" stroke-dasharray="3 4"/>
+<text x="460" y="335" font-size="15" text-anchor="middle">90°</text>
+<path transform="translate(460,374) rotate(-90)" d="M-19 0h38 M0 0v-19" fill="none" stroke="#182e42" stroke-width="3" stroke-linecap="round"/>
+<path d="M640 128v180" stroke="#dbe3eb" stroke-dasharray="3 4"/>
+<text x="640" y="335" font-size="15" text-anchor="middle">135°</text>
+<path transform="translate(640,374) rotate(-135)" d="M-19 0h38 M0 0v-19" fill="none" stroke="#182e42" stroke-width="3" stroke-linecap="round"/>
+<path d="M820 128v180" stroke="#dbe3eb" stroke-dasharray="3 4"/>
+<text x="820" y="335" font-size="15" text-anchor="middle">180°</text>
+<path transform="translate(820,374) rotate(-180)" d="M-19 0h38 M0 0v-19" fill="none" stroke="#182e42" stroke-width="3" stroke-linecap="round"/>
+<polyline points="100,128 104,132 108,136 112,140 116,144 120,148 124,152 128,156 132,160 136,164 140,168 144,172 148,176 152,180 156,184 160,188 164,192 168,196 172,200 176,204 180,208 184,212 188,216 192,220 196,224 200,228 204,232 208,236 212,240 216,244 220,248 224,252 228,256 232,260 236,264 240,268 244,272 248,276 252,280 256,284 260,288 264,292 268,296 272,300 276,304 280,308 284,304 288,300 292,296 296,292 300,288 304,284 308,280 312,276 316,272 320,268 324,264 328,260 332,256 336,252 340,248 344,244 348,240 352,236 356,232 360,228 364,224 368,220 372,216 376,212 380,208 384,204 388,200 392,196 396,192 400,188 404,184 408,180 412,176 416,172 420,168 424,164 428,160 432,156 436,152 440,148 444,144 448,140 452,136 456,132 460,128 464,132 468,136 472,140 476,144 480,148 484,152 488,156 492,160 496,164 500,168 504,172 508,176 512,180 516,184 520,188 524,192 528,196 532,200 536,204 540,208 544,212 548,216 552,220 556,224 560,228 564,232 568,236 572,240 576,244 580,248 584,252 588,256 592,260 596,264 600,268 604,272 608,276 612,280 616,284 620,288 624,292 628,296 632,300 636,304 640,308 644,304 648,300 652,296 656,292 660,288 664,284 668,280 672,276 676,272 680,268 684,264 688,260 692,256 696,252 700,248 704,244 708,240 712,236 716,232 720,228 724,224 728,220 732,216 736,212 740,208 744,204 748,200 752,196 756,192 760,188 764,184 768,180 772,176 776,172 780,168 784,164 788,160 792,156 796,152 800,148 804,144 808,140 812,136 816,132 820,128" fill="none" stroke="#b04c24" stroke-width="3" stroke-dasharray="7 4"/>
+<polyline points="100,128 104,128 108,128 112,128 116,128 120,128 124,128 128,128 132,128 136,128 140,128 144,128 148,128 152,128 156,128 160,128 164,128 168,128 172,128 176,128 180,128 184,128 188,128 192,128 196,128 200,128 204,128 208,128 212,128 216,128 220,128 224,128 228,128 232,128 236,128 240,128 244,128 248,128 252,128 256,128 260,128 264,128 268,128 272,128 276,128 280,128 284,128 288,128 292,128 296,128 300,128 304,128 308,128 312,128 316,128 320,128 324,128 328,128 332,128 336,128 340,128 344,128 348,128 352,128 356,128 360,128 364,128 368,128 372,128 376,128 380,128 384,128 388,128 392,128 396,128 400,128 404,128 408,128 412,128 416,128 420,128 424,128 428,128 432,128 436,128 440,128 444,128 448,128 452,128 456,128 460,128 464,128 468,128 472,128 476,128 480,128 484,128 488,128 492,128 496,128 500,128 504,128 508,128 512,128 516,128 520,128 524,128 528,128 532,128 536,128 540,128 544,128 548,128 552,128 556,128 560,128 564,128 568,128 572,128 576,128 580,128 584,128 588,128 592,128 596,128 600,128 604,128 608,128 612,128 616,128 620,128 624,128 628,128 632,128 636,128 640,128 644,128 648,128 652,128 656,128 660,128 664,128 668,128 672,128 676,128 680,128 684,128 688,128 692,128 696,128 700,128 704,128 708,128 712,128 716,128 720,128 724,128 728,128 732,128 736,128 740,128 744,128 748,128 752,128 756,128 760,128 764,128 768,128 772,128 776,128 780,128 784,128 788,128 792,128 796,128 800,128 804,128 808,128 812,128 816,128 820,128" fill="none" stroke="#00766e" stroke-width="4"/>
+<circle cx="280" cy="308" r="4.5" fill="#b04c24"/><circle cx="640" cy="308" r="4.5" fill="#b04c24"/>
+<text x="460" y="428" font-size="16" text-anchor="middle">Rotation of the crossbar (degrees)</text>
+</g></svg>
