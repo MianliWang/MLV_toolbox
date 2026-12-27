@@ -29,27 +29,34 @@ function [vecLD,histogram,bins,shortName] = getMATpropertyStats(vecLD,property,n
 if nargin < 3
     numBins = 8;
 end
+validateattributes(numBins,{'numeric'},{'scalar','real','finite','integer','positive'});
+numBins = double(numBins);
+property = char(property);
+if ~isfield(vecLD,'contourLengths')
+    vecLD = computeLength(vecLD);
+end
 
 binWidth = 1/numBins;
 bins = [binWidth:binWidth:1] - binWidth/2;
 vecLD.([property,'Bins']) = bins;
 vecLD.([property,'Histograms']) = zeros(vecLD.numContours,numBins);
-vecLD.([property,'NormHistograms']) = zeros(vecLD.numContours,numBins);
 
 for c = 1:vecLD.numContours
     thisProp = vecLD.(property){c};
-    thisProp = thisProp(~isnan(thisProp));
-    thisHist = hist(thisProp,bins);
-    vecLD.([property,'Histograms'])(c,:) = thisHist;
-    vecLD.([property,'NormHistograms'])(c,:) = thisHist / vecLD.contourLengths(c) * 10000;
+    thisProp = thisProp(isfinite(thisProp));
+    if isempty(thisProp)
+        continue;
+    elseif numBins == 1
+        % With only one center, hist would interpret it as a bin count.
+        vecLD.([property,'Histograms'])(c,:) = numel(thisProp);
+    else
+        vecLD.([property,'Histograms'])(c,:) = hist(thisProp,bins);
+    end
 end
 
+vecLD.([property,'NormHistograms']) = normalizeByContourLength(vecLD.([property,'Histograms']),vecLD.contourLengths);
 histogram = sum(vecLD.([property,'Histograms']),1);
 vecLD.([property,'SumHistogram']) = histogram;
-vecLD.([property,'NormSumHistogram']) = histogram / sum(vecLD.contourLengths) * 10000;
+vecLD.([property,'NormSumHistogram']) = normalizeByContourLength(histogram,sum(vecLD.contourLengths));
 
-shortName = property(1:3);
-
-
-
-
+shortName = property(1:min(3,end));

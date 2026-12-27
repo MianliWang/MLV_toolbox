@@ -27,11 +27,13 @@ function [vecLD,oriHistogram,bins,shortName] = getOrientationStats(vecLD,numBins
 if nargin < 2
     numBins = 8;
 end
+validateattributes(numBins,{'numeric'},{'scalar','real','finite','integer','positive'});
+numBins = double(numBins);
 
 if ~isfield(vecLD, 'orientations')
     vecLD = computeOrientation(vecLD);
 end
-if ~isfield(vecLD, 'lengths')
+if ~isfield(vecLD, 'lengths') || ~isfield(vecLD, 'contourLengths')
     vecLD = computeLength(vecLD);
 end
 
@@ -39,7 +41,6 @@ bwidth = 180 / numBins;
 bins = [0:bwidth:180-bwidth];
 binEdges = bins + bwidth/2;
 vecLD.orientationHistograms = NaN(vecLD.numContours,numBins);
-vecLD.normOrientationHistograms = NaN(vecLD.numContours, numBins);
 
 for c = 1:vecLD.numContours
     thisHist = zeros(1,numBins);
@@ -55,15 +56,11 @@ for c = 1:vecLD.numContours
         end
     end
     vecLD.orientationHistograms(c,:) = thisHist;
-    vecLD.normOrientationHistograms(c,:) = vecLD.orientationHistograms(c,:) / vecLD.contourLengths(c) * 10000;
 end
 
+vecLD.normOrientationHistograms = normalizeByContourLength(vecLD.orientationHistograms,vecLD.contourLengths);
 vecLD.sumOrientationHistogram = sum(vecLD.orientationHistograms,1);
-vecLD.normSumOrientationHistogram = vecLD.sumOrientationHistogram / sum(vecLD.contourLengths) * 10000;
+vecLD.normSumOrientationHistogram = normalizeByContourLength(vecLD.sumOrientationHistogram,sum(vecLD.contourLengths));
 oriHistogram = vecLD.sumOrientationHistogram;
 vecLD.orientationBins = bins;
 shortName = 'ori';
-
-
-
-

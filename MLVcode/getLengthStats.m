@@ -1,6 +1,6 @@
 function [vecLD,lengthHistogram,bins,shortName] = getLengthStats(vecLD,numBins,minmaxLength)
 % [vecLD,lengthHistogram,bins] = getLengthStats(vecLD,numBins,minmaxLength)
-%       computes the length histogram with logarithmically scaled bins, weighted by segment length
+%       computes the length histogram with logarithmically scaled bins, weighted by contour length
 %
 % Input: 
 %   vecLD - vectorized line drawing
@@ -10,7 +10,7 @@ function [vecLD,lengthHistogram,bins,shortName] = getLengthStats(vecLD,numBins,m
 %
 % Output:
 %   vecLD: the line drawing structure with length histogram added
-%   lengthHistogram: the histogram of lengths of line segments, 
+%   lengthHistogram: the histogram of lengths of contours,
 %                    weighted by their lengths
 %   bins: a vector with the bin centers
 %   shortName: 'len'
@@ -25,7 +25,7 @@ function [vecLD,lengthHistogram,bins,shortName] = getLengthStats(vecLD,numBins,m
 % Contact: dirk.walther@gmail.com
 %------------------------------------------------------
 
-if ~isfield(vecLD, 'lengths')
+if ~isfield(vecLD, 'lengths') || ~isfield(vecLD, 'contourLengths')
     vecLD = computeLength(vecLD);
 end
 
@@ -35,14 +35,12 @@ end
 if nargin < 2
     numBins = 8;
 end
+validateattributes(numBins,{'numeric'},{'scalar','real','finite','integer','positive'});
+numBins = double(numBins);
 
-logMinMax = log10(minmaxLength + 1);
-binWidth = (logMinMax(2)-logMinMax(1)) / numBins; %the range of the original length is from max to min length value
-binBoundary = [logMinMax(1) : binWidth : logMinMax(2)];
-bins = 10.^(binBoundary(2:end) - binWidth/2) - 1;
+[binBoundary,bins] = logHistogramBins(minmaxLength,numBins);
 logLengths = log10(vecLD.contourLengths + 1);
 vecLD.lengthHistograms = NaN(vecLD.numContours,numBins);
-vecLD.normLengthHistograms = NaN(vecLD.numContours,numBins);
 
 for c = 1:vecLD.numContours
     thisHist = zeros(1,numBins);
@@ -53,11 +51,11 @@ for c = 1:vecLD.numContours
         end
     end
     vecLD.lengthHistograms(c,:) = thisHist;
-    vecLD.normLengthHistograms(c,:) = thisHist / vecLD.contourLengths(c) * 10000;
 end
 
+vecLD.normLengthHistograms = normalizeByContourLength(vecLD.lengthHistograms,vecLD.contourLengths);
 vecLD.sumLengthHistogram = sum(vecLD.lengthHistograms,1);
-vecLD.normSumLengthHistogram = vecLD.sumLengthHistogram / sum(vecLD.contourLengths) * 10000;
+vecLD.normSumLengthHistogram = normalizeByContourLength(vecLD.sumLengthHistogram,sum(vecLD.contourLengths));
 lengthHistogram = vecLD.sumLengthHistogram;
 vecLD.lengthBins = bins;
 shortName = 'len';

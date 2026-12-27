@@ -31,23 +31,23 @@ end
 
 numVar = size(histogram,2);
 varNames = cell(1,numVar);
+if ischar(bins) || isstring(bins)
+    bins = cellstr(bins);
+end
+if ~isempty(bins) && numel(bins) ~= numVar
+    error('MLV:InvalidBinCount','Expected one bin name per histogram column.');
+end
 
 for v = 1:numVar
     if isempty(bins)
         varNames{v} = sprintf('%s_%d',shortName,v);
+    elseif isnumeric(bins)
+        varNames{v} = sprintf('%s_%g',shortName,bins(v));
+    elseif iscell(bins)
+        varNames{v} = sprintf('%s_%s',shortName,bins{v});
     else
-        switch class(bins)
-            case 'double'
-                varNames{v} = sprintf('%s_%g',shortName,bins(v));
-            case {'char','cell'}
-                varNames{v} = sprintf('%s_%s',shortName,bins{v});
-            otherwise
-                error(['Don''t know how to handle bin names of type: ',class(bins{p}(b))]);
-        end
+        error('MLV:InvalidBinNames','Unsupported bin names of type %s.',class(bins));
     end
 end
 
 histTable = array2table(histogram,'VariableNames',varNames);
-
-
-

@@ -5,15 +5,14 @@ function [vecLD,histograms,bins,statsNames] = getContourPropertiesStats(vecLD, w
 %   vecLD - vectorized line drawing data structure
 %   whichStats - string or cell array of strings that defines which
 %                properties to compute. Options are:
-%                'orientation','length','curvature','junctions'
+%                'orientation','horver','length','curvature','junctions'
 %                default: {'orientation','length','curvature','junctions'}
 %   minmaxLen - this minimum and maximum for the length histogram 
 %               default: [2, width+length of the image]
 %   minmaxCurv- this minimum and maximum for the curvature histogram 
 %               default: [0, 90]
-%   junctionTypes - a cell array with the junction types to incldue in the histogram
-%                   deault: {} - use all junction types present in this
-%                   image
+%   junctionTypes - type names for the junction type histogram
+%                   default: {'T','Y','X','Arrow','Star'}
 %
 % Output:
 %   vecLD -      vector line drawing with the individual contour stats added
@@ -46,7 +45,9 @@ if nargin < 2
     whichStats = {'orientation','length','curvature','junctions'};
 end
 
-if ~iscell(whichStats)
+if isstring(whichStats)
+    whichStats = cellstr(whichStats);
+elseif ~iscell(whichStats)
     whichStats = {whichStats};
 end
 
@@ -54,7 +55,7 @@ numBins = 8;
 histograms = {};
 bins = {};
 statsNames = {};
-for s = 1:length(whichStats)
+for s = 1:numel(whichStats)
     thisStat = lower(whichStats{s});
     switch thisStat
         case 'orientation'
@@ -86,4 +87,3 @@ for s = 1:length(whichStats)
             error(['Unknown property: ',thisStat]);
     end
 end
-

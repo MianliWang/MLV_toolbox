@@ -29,23 +29,38 @@ function histTable = allLDHistogramsToTable(vecLD,imageFeatures,shortNames)
 %------------------------------------------------------
 
 histTable = table();
+if isempty(vecLD)
+    return;
+end
+if numel(imageFeatures) ~= numel(shortNames)
+    error('MLV:FeatureNames','Expected one short name per feature.');
+end
 
 % Deal with the case of a vector of vecLD structures
 if numel(vecLD) > 1
+    rows = cell(numel(vecLD),1);
     for l = 1:numel(vecLD)
-        histTable = [histTable;allLDHistogramsToTable(vecLD(l),imageFeatures,shortNames)];
-        fprintf('Processing %s (%d of %d)...\n',vecLD(l).originalImage,l,numel(vecLD));
+        rows{l} = allLDHistogramsToTable(vecLD(l),imageFeatures,shortNames);
+        if isfield(vecLD,'originalImage')
+            fprintf('Processing %s (%d of %d)...\n',vecLD(l).originalImage,l,numel(vecLD));
+        end
     end
+    histTable = vertcat(rows{:});
     return;
 end
 
 
-for f = 1:length(imageFeatures)
+columns = cell(1,numel(imageFeatures));
+for f = 1:numel(imageFeatures)
     if strcmp(shortNames{f},'juncType')
         bins = vecLD.junctionTypeBins;
     else
         bins = [];
     end
-    histTable = [histTable,histogramToTable(getfield(vecLD,imageFeatures{f}),shortNames{f},bins)];
+    columns{f} = histogramToTable(vecLD.(imageFeatures{f}),shortNames{f},bins);
 end
-
+if numel(columns) == 1
+    histTable = columns{1};
+elseif numel(columns) > 1
+    histTable = horzcat(columns{:});
+end

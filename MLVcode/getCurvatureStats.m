@@ -26,6 +26,9 @@ function [vecLD,curvatureHistogram,bins,shortName] = getCurvatureStats(vecLD,num
 % Contact: dirk.walther@gmail.com
 %------------------------------------------------------
 
+if ~isfield(vecLD, 'lengths') || ~isfield(vecLD, 'contourLengths')
+    vecLD = computeLength(vecLD);
+end
 if ~isfield(vecLD, 'curvatures')
     vecLD = computeCurvature(vecLD);
 end
@@ -35,14 +38,12 @@ end
 if nargin < 2
     numBins = 8;
 end
+validateattributes(numBins,{'numeric'},{'scalar','real','finite','integer','positive'});
+numBins = double(numBins);
 
-logMinMax = log10(minmaxCurvature + 1);
-binWidth = (logMinMax(2)-logMinMax(1)) / numBins; %the range of the original length is from max to min length value
-binBoundary = [logMinMax(1) : binWidth : logMinMax(2)];
-bins = 10.^(binBoundary(2:end) - binWidth/2) - 1;
+[binBoundary,bins] = logHistogramBins(minmaxCurvature,numBins);
 
 vecLD.curvatureHistograms = zeros(vecLD.numContours,numBins);
-vecLD.normCurvatureHistograms = zeros(vecLD.numContours,numBins);
 for c = 1:vecLD.numContours
     logCurvatures = log10(vecLD.curvatures{c}+1);
     for s = 1:numel(logCurvatures)
@@ -53,13 +54,11 @@ for c = 1:vecLD.numContours
             end
         end
     end
-    vecLD.normCurvatureHistograms(c,:) = vecLD.curvatureHistograms(c,:) / vecLD.contourLengths(c) * 10000;
 end
 
+vecLD.normCurvatureHistograms = normalizeByContourLength(vecLD.curvatureHistograms,vecLD.contourLengths);
 vecLD.sumCurvatureHistogram = sum(vecLD.curvatureHistograms,1);
-vecLD.normSumCurvatureHistogram = vecLD.sumCurvatureHistogram / sum(vecLD.contourLengths) * 10000;
+vecLD.normSumCurvatureHistogram = normalizeByContourLength(vecLD.sumCurvatureHistogram,sum(vecLD.contourLengths));
 curvatureHistogram = vecLD.sumCurvatureHistogram;
 vecLD.curvatureBins = bins;
 shortName = 'curv';
-
-

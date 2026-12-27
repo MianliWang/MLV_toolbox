@@ -6,14 +6,14 @@ function [vecLD,histograms,bins,shortNames] = getJunctionStats(vecLD,numAngleBin
 %   vecLD - vectorized line drawing
 %   numAngleBins - the number of bins for the junction angle histogram
 %                  default: 8
-%   junctionTypes - which types of jucntions to include
+%   junctionTypes - which types to include in the type histogram
 %                   default: {'T','Y','X','Arrow','Star'}
 %
 % Return:
 %   vecLD: vectorized line drawing with the junction histograms added
-%   histograms: the histograms of junction types and junction angles, 
-%                    weighted by their lengths
-%   bins: a vector with the bin centers
+%   histograms: counts by type and by minimum angle (all junctions).
+%               Both rows are zero-filled when there are no junctions.
+%   bins: cell array containing type names and angle bin centers
 %   shortNames: {'juncType','juncAngle'}
 
 % -----------------------------------------------------
@@ -33,18 +33,26 @@ end
 if nargin < 2
     numAngleBins = 8;
 end
+validateattributes(numAngleBins,{'numeric'},{'scalar','real','finite','integer','positive'});
+numAngleBins = double(numAngleBins);
+if ischar(junctionTypes) || isstring(junctionTypes)
+    junctionTypes = cellstr(junctionTypes);
+end
 
 if ~isfield(vecLD,'junctions')
     vecLD = computeJunctions(vecLD);
 end
 
-% no junctions? return empty arrays for everything
+% Keep one column per requested bin even for drawings without junctions.
 if isempty(vecLD.junctions)
-    vecLD.junctionContourHistograms = zeros(vecLD.numContours,length(junctionTypes));
-    vecLD.normJunctionContourHistograms = zeros(vecLD.numContours,length(junctionTypes));
-    vecLD.junctionTypeHistogram = zeros(1,length(junctionTypes));
-    vecLD.normJunctionTypeHistogram = zeros(1,length(junctionTypes));
+    vecLD.junctionContourHistograms = zeros(vecLD.numContours,numel(junctionTypes));
+    vecLD.normJunctionContourHistograms = vecLD.junctionContourHistograms;
+    vecLD.junctionTypeHistogram = zeros(1,numel(junctionTypes));
+    vecLD.normJunctionTypeHistogram = vecLD.junctionTypeHistogram;
 else
+    if ~isfield(vecLD,'contourLengths')
+        vecLD = computeLength(vecLD);
+    end
 
     % junction types
     theseTypes = {vecLD.junctions(:).type};
@@ -62,9 +70,9 @@ else
             vecLD.junctionContourHistograms(c,t) = sum(contours == c);
         end
     end
-    vecLD.normJunctionContourHistograms = vecLD.junctionContourHistograms ./ repmat(vecLD.contourLengths,1,numel(junctionTypes)) * 10000;
+    vecLD.normJunctionContourHistograms = normalizeByContourLength(vecLD.junctionContourHistograms,vecLD.contourLengths);
     vecLD.junctionTypeHistogram = typeHist;
-    vecLD.normJunctionTypeHistogram = typeHist / sum(vecLD.contourLengths) * 10000;
+    vecLD.normJunctionTypeHistogram = normalizeByContourLength(typeHist,sum(vecLD.contourLengths));
 end
 vecLD.junctionTypeBins = junctionTypes;
 
@@ -73,17 +81,21 @@ maxAngle = 120;
 binStep = maxAngle/numAngleBins;
 angleBins = [binStep/2:binStep:maxAngle-binStep/2];
 if isempty(vecLD.junctions)
-    vecLD.junctionAngleHistogram = zeros(1,length(junctionTypes));
-    vecLD.normJunctionAngleHistogram = zeros(1,length(junctionTypes));
-    histograms = {[],[]};
+    vecLD.junctionAngleHistogram = zeros(1,numAngleBins);
+    vecLD.normJunctionAngleHistogram = vecLD.junctionAngleHistogram;
 else
     angles = [vecLD.junctions(:).minAngle];
-    angleHist = hist(angles,angleBins);
+    % hist interprets a scalar second argument as a bin count, not a center.
+    if numAngleBins == 1
+        angleHist = nnz(~isnan(angles));
+    else
+        angleHist = hist(angles,angleBins);
+    end
     vecLD.junctionAngleHistogram = angleHist;
-    vecLD.normJunctionAngleHistogram = angleHist / sum(vecLD.contourLengths) * 10000;
-    histograms = {typeHist,angleHist};
+    vecLD.normJunctionAngleHistogram = normalizeByContourLength(angleHist,sum(vecLD.contourLengths));
 end
 vecLD.junctionAngleBins = angleBins;
 
+histograms = {vecLD.junctionTypeHistogram,vecLD.junctionAngleHistogram};
 bins = {junctionTypes,angleBins};
 shortNames = {'juncType','juncAngle'};

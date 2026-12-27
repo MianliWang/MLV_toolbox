@@ -1,7 +1,7 @@
 function [vecLD,HorVerHistogram,bins,shortName] = getHorizontalVerticalStats(vecLD,numBins)
-% [vecLD,HorVerHistogram,bins] = getOrientationStats(vecLD,numBins)
+% [vecLD,HorVerHistogram,bins] = getHorizontalVerticalStats(vecLD,numBins)
 %       computes the histogram of horizontal-vertical as:
-%         (abs(cosd(orientation)) - bas(sind(orientation)))
+%         (abs(cosd(orientation)) - abs(sind(orientation)))
 %       The histogram is weighted by segment length.
 %
 % Input: 
@@ -29,6 +29,8 @@ function [vecLD,HorVerHistogram,bins,shortName] = getHorizontalVerticalStats(vec
 if nargin < 2
     numBins = 8;
 end
+validateattributes(numBins,{'numeric'},{'scalar','real','finite','integer','positive'});
+numBins = double(numBins);
 
 if ~isfield(vecLD, 'orientations')
     vecLD = computeOrientation(vecLD);
@@ -50,7 +52,8 @@ for c = 1:vecLD.numContours
         thisOri = mod(vecLD.orientations{c}(s),180);
         thisHV = abs(cosd(thisOri)) - abs(sind(thisOri));
         for b = 1:numBins
-            if thisHV < binEdges(b)
+            % A horizontal segment scores exactly +1, the last upper edge.
+            if thisHV < binEdges(b) || (b == numBins && thisHV == 1)
                 thisHist(b) = thisHist(b) + vecLD.lengths{c}(s);
                 break;
             end
@@ -62,7 +65,3 @@ vecLD.sumHorVerHistogram = sum(vecLD.HorVerHistograms,1);
 HorVerHistogram = vecLD.sumHorVerHistogram;
 vecLD.HorVerBins = bins;
 shortName = 'horver';
-
-
-
-
