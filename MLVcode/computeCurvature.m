@@ -27,25 +27,17 @@ end
 
 vecLD.curvatures = {};
 for c = 1:vecLD.numContours
-    thisCon = vecLD.contours{c};
-    numSegments = size(thisCon,1);
-    vecLD.curvatures{c} = [];
-    if numSegments == 1
-        vecLD.curvatures{c} = 0; % special case of only one straight segment
-        continue;
+    % Repeated vertices have no direction. Keep their segment indices,
+    % but skip zero-length steps when choosing either neighbour.
+    lengths = vecLD.lengths{c}(:)';
+    valid = find(lengths > 0);
+    values = zeros(size(lengths));
+    if numel(valid) > 1
+        angles = vecLD.orientations{c}(:)';
+        delta = abs(diff(angles(valid)));
+        delta = min(delta,360-delta);
+        % The last non-degenerate segment uses the preceding turn.
+        values(valid) = [delta,delta(end)] ./ lengths(valid);
     end
-    for s = 1:numSegments
-        if s == numSegments
-            s2 = s-1; % for the last segment, we refer to the previous segment
-        else
-            s2 = s+1; % for all other semgents, we refer to the next segment
-        end
-        angleDiff = abs(vecLD.orientations{c}(s) - vecLD.orientations{c}(s2));
-        if angleDiff > 180
-            angleDiff = 360 - angleDiff; % for angles > 180 we use the opposite angle
-        end
-        vecLD.curvatures{c}(s) = angleDiff / vecLD.lengths{c}(s);
-    end
+    vecLD.curvatures{c} = values;
 end
-
-

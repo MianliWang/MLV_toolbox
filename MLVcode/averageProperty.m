@@ -39,7 +39,8 @@ switch (lower(property))
         % For orientation, all line segments get concatenated
         totalVec = [0,0];
         for c = 1:vecLD.numContours
-            theseVec = vecLD.contours{c}(:,3:4) - vecLD.contours{c}(:,1:2);
+            segments = double(vecLD.contours{c});
+            theseVec = segments(:,3:4) - segments(:,1:2);
 
             % For orientation we need to count line segments irrespective
             % of the direciton in which they were drawn. So all line
@@ -49,7 +50,9 @@ switch (lower(property))
             % If we didn't do this, an alongated closed rectangle would
             % have a totalVec of [0,0] - that's not what we mena by 
             % "average angle".
-            reverseIdx = vecLD.orientations{c} > 180;
+            % Include exactly 180 degrees so horizontal segments
+            % do not cancel when their drawing direction is reversed.
+            reverseIdx = vecLD.orientations{c} >= 180;
             theseVec(reverseIdx,:) = -theseVec(reverseIdx,:);
             totalVec = totalVec + sum(theseVec,1);
         end
@@ -66,7 +69,10 @@ switch (lower(property))
     case 'curvature'
         meanProperty = 0;
         for c = 1:vecLD.numContours
-            meanProperty = meanProperty + sum(vecLD.curvatures{c} .* vecLD.lengths{c}');
+            lengths = vecLD.lengths{c}(:);
+            curvature = vecLD.curvatures{c}(:);
+            valid = lengths > 0;
+            meanProperty = meanProperty + sum(curvature(valid) .* lengths(valid));
         end
         meanProperty = meanProperty / sum(vecLD.contourLengths);
 
@@ -85,4 +91,3 @@ switch (lower(property))
     otherwise
         error(['Unknown property string: ',property]);
 end
-

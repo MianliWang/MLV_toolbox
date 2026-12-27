@@ -25,11 +25,13 @@ if nargin < 2
     whichProps = {'orientation','length','curvature','junctions'};
 end
 
-if ~iscell(whichProps)
+if isstring(whichProps)
+    whichProps = cellstr(whichProps);
+elseif ~iscell(whichProps)
     whichProps = {whichProps};
 end
 
-for prop = 1:length(whichProps)
+for prop = 1:numel(whichProps)
     thisProp = lower(whichProps{prop});
     switch thisProp
         case 'orientation'
