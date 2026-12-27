@@ -47,7 +47,11 @@ if ~iscell(properties)
 end
 
 totalScore = zeros(vecLD.numContours,1);
+if numel(histogramWeights) ~= numel(properties)
+    error('MLV:HistogramWeights','Provide one weight vector per property.');
+end
 for p = 1:length(properties)
+    histogramWeights{p} = histogramWeights{p}(:)';
     switch lower(properties{p})
         case 'length'
             thisScore = sum(vecLD.lengthHistograms .* repmat(histogramWeights{p},vecLD.numContours, 1),2);
@@ -65,20 +69,4 @@ end
 
 % split by totalScore
 [~,totalIdx] = sort(totalScore,'ascend');
-sumLen = cumsum(vecLD.contourLengths(totalIdx) / sum(vecLD.contourLengths));
-bottomIdx = totalIdx(find(sumLen <= fraction));
-topIdx = totalIdx(find(sumLen >= (1-fraction)));
-
-bottomLD.originalImage = vecLD.originalImage;
-bottomLD.imsize = vecLD.imsize;
-bottomLD.lineMethod = sprintf('%s - split bottom %g',vecLD.lineMethod,fraction);
-bottomLD.numContours = numel(bottomIdx);
-bottomLD.contours = vecLD.contours(bottomIdx);
-bottomLD = computeContourProperties(bottomLD);
-
-topLD.originalImage = vecLD.originalImage;
-topLD.imsize = vecLD.imsize;
-topLD.lineMethod = sprintf('%s - split top %g',vecLD.lineMethod,fraction);
-topLD.numContours = numel(topIdx);
-topLD.contours = vecLD.contours(topIdx);
-topLD = computeContourProperties(topLD);
+[topLD,bottomLD] = splitRankedContours(vecLD,totalIdx,fraction);

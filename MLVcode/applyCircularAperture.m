@@ -38,80 +38,51 @@ maskedLD.contours = {};
 
 center = vecLD.imsize / 2;
 
+validateattributes(radius,{'numeric'},{'scalar','real','finite','nonnegative'});
 for c = 1:vecLD.numContours
-
-    % compute distances of all contour points from the center
-    A = vecLD.contours{c}(:,1:2);
-    B = vecLD.contours{c}(:,3:4);
-    rA = sqrt(sum((A-center).^2,2));
-    rB = sqrt(sum((B-center).^2,2));
-
-    prevInside = (rA(1) <= radius);
-    currContour = [];
-    for s = 1:size(vecLD.contours{c},1)
-        currInside = (rB(s) <= radius);
-
-        % if end points are on different sides, compute the intersection point with the circle
-        if xor(currInside,prevInside)
-            % length of this segment
-            d = sqrt(sum((B(s,:)-A(s,:)).^2));
-
-            % solve the quadratic equation
-            p = -d - (rA(s)^2 - rB(s)^2) / d;
-            q = rA(s)^2 - radius^2;
-            QQ = sqrt((p/2)^2 - q);
-            dA1 = -p/2 + QQ;
-            dA2 = -p/2 - QQ;
-
-            % make sure we pick the right solution
-            dA1valid = (0 <= dA1) & (dA1 <= d);
-            dA2valid = (0 <= dA2) & (dA2 <= d);
-            if dA1valid
-                dA = dA1;
-                if dA2valid
-                    error('Two valid solution - don''t know which one to pick.');
-                end
-            elseif dA2valid
-                dA = dA2;
-            else
-                error('No valid solution - don''t know what to do.');
-            end
-
-            % compute the intersection point
-            C = A(s,:) + dA/d * (B(s,:)-A(s,:));
+    segments = double(vecLD.contours{c});
+    current = zeros(0,4);
+    for s = 1:size(segments,1)
+        a = segments(s,1:2);
+        b = segments(s,3:4);
+        d = b-a;
+        len = hypot(d(1),d(2));
+        if len == 0
+            continue;
         end
-
-        % consider all 4 cases
-        if prevInside
-            if currInside
-                % we are completely inside the circle - just keep the segment
-                currContour = [currContour;vecLD.contours{c}(s,:)];
-            else
-                % going from inside to outside the circle
-                % break the segment and terminate this contour
-                currContour = [currContour;[A(s,:),C]];
-                maskedLD.numContours = maskedLD.numContours + 1;
-                maskedLD.contours{maskedLD.numContours} = currContour;
-                currContour = [];
-            end
-        else
-            if currInside
-                % going from outside to inside
-                % break the segment and start a new contour
-                currContour = [C,B(s,:)];
-                maskedLD.numContours = maskedLD.numContours + 1;
-                maskedLD.contours{maskedLD.numContours} = currContour;
-                currContour = [];
-            else
-                % completely outside - do nothing
-            end
+        % Distances along the line, measured from a. A visible chord
+        % can have both original endpoints outside the disk.
+        u = d / len;
+        offset = center-a;
+        along = dot(offset,u);
+        across = abs(offset(1)*u(2)-offset(2)*u(1));
+        if across >= radius
+            continue; % a tangent has no positive-length segment
         end
-        prevInside = currInside;
+        halfChord = sqrt((radius-across)*(radius+across));
+        first = max(0,along-halfChord);
+        last = min(len,along+halfChord);
+        if last <= first
+            continue;
+        end
+        % Preserve original vertices at joins, even on the boundary.
+        if norm(a-center) > radius
+            a = a + first*u;
+        end
+        if norm(b-center) > radius
+            b = segments(s,1:2) + last*u;
+        end
+        if last-first <= 8*eps(max(1,len))
+            continue;
+        end
+        if ~isempty(current) && ~isequal(current(end,3:4),a)
+            maskedLD.contours{end+1} = current;
+            current = zeros(0,4);
+        end
+        current(end+1,:) = [a,b];
     end
-
-    % save the contour if it is non-empty
-    if ~isempty(currContour)
-        maskedLD.numContours = maskedLD.numContours + 1;
-        maskedLD.contours{maskedLD.numContours} = currContour;
+    if ~isempty(current)
+        maskedLD.contours{end+1} = current;
     end
 end
+maskedLD.numContours = numel(maskedLD.contours);

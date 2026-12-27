@@ -71,8 +71,10 @@ if isempty(fraction)
     fraction = 0.5;
 end
 
+thisRank = zeros(1,vecLD.numContours);
 totalRank = zeros(1,vecLD.numContours);
 for p = 1:length(properties)
+    thisCriterion = zeros(1,vecLD.numContours);
     switch lower(properties{p})
         case 'length'
             thisCriterion = vecLD.contourLengths;
@@ -81,13 +83,17 @@ for p = 1:length(properties)
             % compute weighted average curvature
             thisCriterion = NaN(1,vecLD.numContours);
             for c = 1:vecLD.numContours
-                thisCriterion(c) = sum(vecLD.curvatures{c} .* vecLD.lengths{c}',2);
+                lengths = vecLD.lengths{c}(:);
+                curvature = vecLD.curvatures{c}(:);
+                valid = lengths > 0;
+                thisCriterion(c) = sum(curvature(valid) .* lengths(valid));
             end
 
         case 'orientation'
             for c = 1:vecLD.numContours
                 % project angles onto the main axes to get horizontal - vertical
-                thisCriterion(c) = sum((abs(cosd(vecLD.orientations{c})) - abs(sind(vecLD.orientations{c}))).*vecLD.lengths{c}',2);
+                orientation = vecLD.orientations{c}(:);
+                thisCriterion(c) = sum((abs(cosd(orientation))-abs(sind(orientation))).*vecLD.lengths{c}(:));
             end
 
         case 'junctions'
@@ -127,21 +133,4 @@ end
 
 % split by totalRank
 [~,totalIdx] = sort(totalRank,'ascend');
-sumLen = cumsum(vecLD.contourLengths(totalIdx) / sum(vecLD.contourLengths));
-bottomIdx = totalIdx(find(sumLen <= fraction));
-topIdx = totalIdx(find(sumLen >= (1-fraction)));
-
-bottomLD.originalImage = vecLD.originalImage;
-bottomLD.imsize = vecLD.imsize;
-bottomLD.lineMethod = sprintf('%s - split bottom %g',vecLD.lineMethod,fraction);
-bottomLD.numContours = numel(bottomIdx);
-bottomLD.contours = vecLD.contours(bottomIdx);
-bottomLD = computeContourProperties(bottomLD);
-
-topLD.originalImage = vecLD.originalImage;
-topLD.imsize = vecLD.imsize;
-topLD.lineMethod = sprintf('%s - split top %g',vecLD.lineMethod,fraction);
-topLD.numContours = numel(topIdx);
-topLD.contours = vecLD.contours(topIdx);
-topLD = computeContourProperties(topLD);
-
+[topLD,bottomLD] = splitRankedContours(vecLD,totalIdx,fraction);

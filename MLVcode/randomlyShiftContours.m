@@ -43,6 +43,7 @@ if numel(maxShift) == 1
     maxShift = [maxShift,maxShift];
 end
 
+validateattributes(maxShift,{'numeric'},{'real','finite','nonnegative','numel',2});
 shiftedLD.originalImage = vecLD.originalImage;
 shiftedLD.imsize = vecLD.imsize;
 shiftedLD.lineMethod = vecLD.lineMethod;
@@ -51,12 +52,13 @@ shiftedLD.contours = {};
 
 for c = 1:vecLD.numContours
     % X direction
+    vecLD.contours{c} = double(vecLD.contours{c});
     minX = min(cat(1,vecLD.contours{c}(:,1),vecLD.contours{c}(:,3)));
     maxX = max(cat(1,vecLD.contours{c}(:,1),vecLD.contours{c}(:,3)));
     
     lowX = min(minX-1,maxShift(1));
     highX = min(vecLD.imsize(1) - maxX, maxShift(1));
-    shiftX = randi([-lowX,highX]);
+    shiftX = randi([-floor(lowX),floor(highX)]);
 
     % Y direction
     minY = min(cat(1,vecLD.contours{c}(:,2),vecLD.contours{c}(:,4)));
@@ -64,11 +66,9 @@ for c = 1:vecLD.numContours
     
     lowY = min(minY-1,maxShift(2));
     highY = min(vecLD.imsize(2) - maxY, maxShift(2));
-    shiftY = randi([-lowY,highY]);
+    shiftY = randi([-floor(lowY),floor(highY)]);
 
     % shift the coordinates
     shiftVector = [shiftX,shiftY,shiftX,shiftY];
     shiftedLD.contours{c} = vecLD.contours{c} + repmat(shiftVector,size(vecLD.contours{c},1),1);
 end
-
-

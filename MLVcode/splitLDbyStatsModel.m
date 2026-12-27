@@ -41,20 +41,4 @@ scores = predictContoursByStatsModel(vecLD,Mdl);
 
 % rank the scores and split the line drawings
 [~,totalIdx] = sort(scores,'ascend');
-sumLen = cumsum(vecLD.contourLengths(totalIdx) / sum(vecLD.contourLengths));
-bottomIdx = totalIdx(find(sumLen <= fraction));
-topIdx = totalIdx(find(sumLen >= (1-fraction)));
-
-bottomLD.originalImage = vecLD.originalImage;
-bottomLD.imsize = vecLD.imsize;
-bottomLD.lineMethod = sprintf('%s - split bottom %g',vecLD.lineMethod,fraction);
-bottomLD.numContours = numel(bottomIdx);
-bottomLD.contours = vecLD.contours(bottomIdx);
-bottomLD = computeContourProperties(bottomLD);
-
-topLD.originalImage = vecLD.originalImage;
-topLD.imsize = vecLD.imsize;
-topLD.lineMethod = sprintf('%s - split top %g',vecLD.lineMethod,fraction);
-topLD.numContours = numel(topIdx);
-topLD.contours = vecLD.contours(topIdx);
-topLD = computeContourProperties(topLD);
+[topLD,bottomLD] = splitRankedContours(vecLD,totalIdx,fraction);

@@ -40,7 +40,7 @@ cosAngle = cosd(angle);
 
 for c = 1:vecLD.numContours
     offset = repmat(centerPoint,size(vecLD.contours{c},1),1);
-    con = vecLD.contours{c} - offset;
+    con = double(vecLD.contours{c}) - offset;
     rot = NaN(size(con));
     rot(:,1) = cosAngle * con(:,1) - sinAngle * con(:,2);
     rot(:,2) = sinAngle * con(:,1) + cosAngle * con(:,2);
@@ -48,6 +48,3 @@ for c = 1:vecLD.numContours
     rot(:,4) = sinAngle * con(:,3) + cosAngle * con(:,4);
     rotatedLD.contours{c} = rot + offset;
 end
-
-
-

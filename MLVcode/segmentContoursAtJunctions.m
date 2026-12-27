@@ -123,6 +123,12 @@ for c = 1:vecLD.numContours
             prevPoint = points(s,:);
         end
 
+        % A junction can coincide with either endpoint, or be
+        % referenced by both segments at a vertex.
+        newContour = newContour(any(newContour(:,1:2) ~= newContour(:,3:4),2),:);
+        if isempty(newContour)
+            continue;
+        end
         % add the newly constructed contour to the new LD
         newLD.numContours = newLD.numContours + 1;
         newLD.contours{newLD.numContours} = newContour;
