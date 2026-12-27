@@ -64,10 +64,10 @@ if(binaryImage(ii,jj)==background)
     iterator = 1;
     while( (nOfBackgroundPoints == 0 || nOfForegoundPoints == 0) && iterator <= 8 )
 
-        if(binaryImage(ii+m_Neighbors8(iterator,1),jj++m_Neighbors8(iterator,2)) > background)
+        if(binaryImage(ii+m_Neighbors8(iterator,1),jj+m_Neighbors8(iterator,2)) > background)
             nOfForegoundPoints = nOfForegoundPoints + 1;
         end
-        if(binaryImage(ii+m_Neighbors8(iterator,1),jj++m_Neighbors8(iterator,2)) <= background)
+        if(binaryImage(ii+m_Neighbors8(iterator,1),jj+m_Neighbors8(iterator,2)) <= background)
             nOfBackgroundPoints = nOfBackgroundPoints + 1;
         end
         iterator = iterator + 1;

@@ -100,7 +100,12 @@ switch lower(property)
        
 end
 
-result = smoothdata(result,'movmean',3);
+% Short branches still use the same truncated three-sample window.
+if numel(result) == 2
+    result(:) = mean(result);
+elseif numel(result) > 2
+    result = movmean(result,3);
+end
 result = result.^10;
 
 end
@@ -109,7 +114,9 @@ end
 function [R,dR,dX,dY]=getBranchDerivative(branch)
 
 R = branch.Radius;
-R = smoothdata(R,'movmean',2);
+if numel(R) > 1
+    R = movmean(R,2);
+end
 
 
 if(length(R)>1)

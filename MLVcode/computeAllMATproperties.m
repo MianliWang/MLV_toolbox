@@ -12,8 +12,8 @@ function [MATcontourImages,MATskeletonImages,skeletalBranches]=computeAllMATprop
 %   2. 'separation'
 %   3. 'mirror'
 %   4. 'taper'
-%   if properties given empty, the code produces three properties ('parallelism', 
-%   'separation', 'mirror')offer. 
+%   if properties given empty, the code produces three properties ('parallelism',
+%   'separation', 'mirror').
 %
 % Output:
 %   MATcontourImages -  The contour images rated by the specific set of
@@ -35,8 +35,10 @@ function [MATcontourImages,MATskeletonImages,skeletalBranches]=computeAllMATprop
 
 skeletalBranches = traceSkeleton(MAT);
 
-if nargin < 3
-    properties = {'parallelism', 'separation', 'mirror'} ;
+if nargin < 3 || isempty(properties)
+    properties = {'parallelism', 'separation', 'mirror'};
+elseif ischar(properties) || isstring(properties)
+    properties = cellstr(properties);
 end
 
 for propertyInd = 1:length(properties)

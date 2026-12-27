@@ -22,6 +22,17 @@ function [lineSegs,dists,scores] = fitLineSegments(XY)
 % Contact: Morteza.Rezanejad@gmail.com
 %------------------------------------------------------
 
+if size(XY,1) < 3
+    lineSegs = {};
+    dists = [];
+    scores = zeros(size(XY,1),1);
+    if ~isempty(XY)
+        lineSegs = {XY};
+        dists = 0;
+        scores(:) = 1-1/size(XY,1);
+    end
+    return;
+end
 counter = 1;
 start = 1;
 n = size(XY,1);

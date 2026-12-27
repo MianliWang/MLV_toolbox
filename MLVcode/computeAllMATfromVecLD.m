@@ -1,5 +1,5 @@
 function [vecLD,MAT,MATskel] = computeAllMATfromVecLD(vecLD)
-% [vecLD,MAT] = computeAllMATfromVecLD(vecLD)
+% [vecLD,MAT,MATskel] = computeAllMATfromVecLD(vecLD)
 %   Computes the medial axis properties for a line drawing structure.
 %
 % Input:
@@ -27,16 +27,22 @@ function [vecLD,MAT,MATskel] = computeAllMATfromVecLD(vecLD)
 %------------------------------------------------------
 
 % Deal with the case of a vector of vecLD structures
+if isempty(vecLD)
+    MAT = repmat(struct(),size(vecLD));
+    MATskel = MAT;
+    return;
+end
 if numel(vecLD) > 1
-    resLD = [];
-    MAT = [];
+    drawings = cell(size(vecLD));
+    transforms = cell(size(vecLD));
+    ratings = cell(size(vecLD));
     for l = 1:numel(vecLD)
         fprintf('Processing %s (%d of %d)...\n',vecLD(l).originalImage,l,numel(vecLD));
-        [thisLD,thisMAT] = computeAllMATfromVecLD(vecLD(l));
-        resLD = [resLD,thisLD];
-        MAT = [MAT,thisMAT];
+        [drawings{l},transforms{l},ratings{l}] = computeAllMATfromVecLD(vecLD(l));
     end
-    vecLD = resLD;
+    MAT = reshape([transforms{:}],size(vecLD));
+    MATskel = reshape([ratings{:}],size(vecLD));
+    vecLD = reshape([drawings{:}],size(vecLD));
     fprintf('Done.\n');
     return;
 end
@@ -44,11 +50,11 @@ end
 % This is the actual process for a single vecLD
 img = renderLinedrawing(vecLD);
 MAT = computeMAT(img);
-[MATimg,MATskel,branches] = computeAllMATproperties(MAT,img);
+[MATimg,MATskel] = computeAllMATproperties(MAT,img);
 properties = fieldnames(MATimg);
 
 for p = 1:length(properties)
-    thisPropImg = mapMATtoContour(branches,img,MATskel.(properties{p}));
+    thisPropImg = MATimg.(properties{p});
     vecLD = MATpropertiesToContours(vecLD,thisPropImg,properties{p});
     vecLD = getMATpropertyStats(vecLD,properties{p});
 end

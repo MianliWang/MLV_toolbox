@@ -82,13 +82,22 @@ function vecLD = removeDuplicatedContours(vecLD)
 %   vecLD - vectorized line drawing data structure with overlapping
 %   contours removed
 
+% A bidirectional point distance below one requires all four bounding
+% box extrema to differ by less than one. Only compare viable pairs.
+bounds = zeros(vecLD.numContours,4);
+for k = 1:vecLD.numContours
+    lines = vecLD.contours{k};
+    xy = [lines(:,1:2);lines(end,3:4)];
+    bounds(k,:) = [min(xy,[],1),max(xy,[],1)];
+end
 tempLD = computeLength(vecLD);
 finalToBeRemoved = [];
 for i = 1 : vecLD.numContours
     contour_i = vecLD.contours{i};
     XY_i = [contour_i(:,1:2);contour_i(end,3:4)];
     toBeRemoved = [];
-    for j = i+1 : vecLD.numContours
+    candidates = find(all(abs(bounds-bounds(i,:)) < 1,2));
+    for j = reshape(candidates(candidates > i),1,[])
         contour_j = vecLD.contours{j};
         XY_j = [contour_j(:,1:2);contour_j(end,3:4)];
         [~,d_j]=knnsearch(XY_i,XY_j);

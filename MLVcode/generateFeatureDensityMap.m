@@ -36,6 +36,9 @@ if nargin < 3
     smoothingSigma = 0;
 end
 
+% SVG viewBox dimensions can be fractional. Use the pixel grid of
+% renderLinedrawing for array allocation and point clipping.
+vecLD.imsize = round(vecLD.imsize);
 FDM = zeros(vecLD.imsize([2,1]));
 
 switch (lower(property))
@@ -45,22 +48,23 @@ switch (lower(property))
 
         for c = 1:vecLD.numContours
             oris = mod(vecLD.orientations{c},180);
-            sinAngle = sind(oris);
-            cosAngle = cosd(oris);
+            % Double angles so that 0 and 180 are neighbours during smoothing.
+            sinAngle = sind(2*oris);
+            cosAngle = cosd(2*oris);
             for s = 1:size(vecLD.contours{c},1)
                 thisMap = zeros(vecLD.imsize(2),vecLD.imsize(1),3);
                 thisMap = insertShape(thisMap,'Line',vecLD.contours{c}(s,:),'Color',[1,0,0],'LineWidth',1,'Opacity',1,'SmoothEdges',false);
                 thisMap = thisMap(:,:,1);
                 thisIdx = (thisMap > 0);
-                xMap(thisIdx) = sinAngle(s);
-                yMap(thisIdx) = cosAngle(s);
+                xMap(thisIdx) = cosAngle(s);
+                yMap(thisIdx) = sinAngle(s);
             end
         end
         if smoothingSigma > 0
             xMap = imgaussfilt(xMap,smoothingSigma);
             yMap = imgaussfilt(yMap,smoothingSigma);
         end
-        FDM = atan2d(yMap,xMap);
+        FDM = mod(atan2d(yMap,xMap)/2,180);
 
     case 'length'
         for c = 1:vecLD.numContours
@@ -77,7 +81,7 @@ switch (lower(property))
 
     case 'curvature'
         for c = 1:vecLD.numContours
-            for s = 1:size(vecLD.contours,1)
+            for s = 1:size(vecLD.contours{c},1)
                 thisMap = zeros(vecLD.imsize(2),vecLD.imsize(1),3);
                 thisMap = insertShape(thisMap,'Line',vecLD.contours{c}(s,:),'Color',[1,0,0],'LineWidth',1,'Opacity',1,'SmoothEdges',false);
                 thisMap = thisMap(:,:,1);
@@ -147,4 +151,3 @@ switch (lower(property))
     otherwise
         error(['Unknown property string: ',property]);
 end
-    

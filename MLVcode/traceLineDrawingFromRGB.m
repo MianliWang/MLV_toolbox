@@ -6,7 +6,7 @@ function [vecLD,img] = traceLineDrawingFromRGB(fileName,method,scoreThreshold, i
 %   fileName - RGB image file
 %   method - optional, method specification. 'StructuredEdgeDetection' for
 %   original method, 'SAM' for segment anything. If method is omitted,
-%   defaults to 'StructuredEdgeDetection'
+%   defaults to 'SAM'
 %   scoreThreshold - optional, used to set a threshold for SAM. Default 
 %   threshold set to 0.5. (Please see SAM documentation for more details).
 %   img - optional, the RGB image. If img is omitted, the image data are
@@ -49,7 +49,9 @@ switch upper(method)
             "This is an older model that will not function on Windows 11 and Mac.");
 
         threshold_edge_strength = 0.85;
-        model=load('edges-master/models/forest/modelBsds'); model=model.model;
+        modelFile = fullfile(fileparts(mfilename('fullpath')),'edges-master','models','forest','modelBsds.mat');
+        model = load(modelFile,'model');
+        model = model.model;
         model.opts.nms=-1; model.opts.nThreads=4;
         model.opts.multiscale=0; model.opts.sharpen=2;
         
@@ -66,7 +68,7 @@ switch upper(method)
         [S,~] = spDetect(img,E,opts);
         [~,~,U]=spAffinities(S,E,segs,opts.nThreads);
         coverage = 0;
-        while(coverage <0.01 && threshold_edge_strength ~=1)
+        while coverage < 0.01 && threshold_edge_strength < 1
             
             F = 1-U;
             F(F < threshold_edge_strength) = 0;

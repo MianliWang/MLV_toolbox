@@ -33,7 +33,11 @@ switch property
         allLengths = log10(vecLD.contourLengths+1);
         minProp = min(allLengths);
         maxProp = max(allLengths);
-        col = round((allLengths - minProp) / (maxProp-minProp) * (numCols-1) + 1);
+        if maxProp == minProp
+            col = ones(size(allLengths));
+        else
+            col = round((allLengths - minProp) / (maxProp-minProp) * (numCols-1) + 1);
+        end
         for c = 1:vecLD.numContours
             colorIdx{c} = zeros(size(vecLD.contours{c},1),1) + col(c);
         end
@@ -43,8 +47,16 @@ switch property
         allCurv = log10([vecLD.curvatures{:}]+1);
         maxProp = max(allCurv)*0.8; % Here we're fudging the range a little so that high curvatures are emphasized more
         minProp = min(allCurv);
+        if maxProp <= minProp
+            maxProp = max(allCurv);
+        end
         for c = 1:vecLD.numContours
-            colorIdx{c} = min(round((log10(vecLD.curvatures{c}+1) - minProp) / (maxProp-minProp) * (numCols-1) + 1),numCols);
+            if maxProp == minProp
+                colorIdx{c} = ones(size(vecLD.curvatures{c}));
+            else
+                scaled = (log10(vecLD.curvatures{c}+1) - minProp) / (maxProp-minProp);
+                colorIdx{c} = min(round(scaled * (numCols-1) + 1),numCols);
+            end
         end
         cmap = jet(numCols);
 
