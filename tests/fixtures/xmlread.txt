@@ -1,0 +1,7 @@
+function doc = xmlread(filename)
+% Octave test fixture reader for local SVG files using the JDK DOM parser.
+factory = javaMethod('newInstance', 'javax.xml.parsers.DocumentBuilderFactory');
+factory.setFeature('http://apache.org/xml/features/disallow-doctype-decl', true);
+parser = factory.newDocumentBuilder();
+doc = parser.parse(javaObject('java.io.File', filename));
+end

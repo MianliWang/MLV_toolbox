@@ -43,8 +43,8 @@ if nargin >= 2
     vecLD.imsize = imsize;
 end
 if isempty(vecLD.imsize)
-    maxX = -inf;
-    maxY = -inf;
+    maxX = 0;
+    maxY = 0;
     for c = 1:vecLD.numContours
         thisCont = vecLD.contours{c};
         maxX = max(maxX,max([thisCont(:,1);thisCont(:,3)]));
@@ -86,10 +86,10 @@ if ~isempty(name)
 
         case 'line'
             thisContour = [0,0,0,0];
-            thisContour(1) = getValue(theNode,'x1');
-            thisContour(2) = getValue(theNode,'y1');
-            thisContour(3) = getValue(theNode,'x2');
-            thisContour(4) = getValue(theNode,'y2');
+            thisContour(1) = getValue(theNode,'x1',0);
+            thisContour(2) = getValue(theNode,'y1',0);
+            thisContour(3) = getValue(theNode,'x2',0);
+            thisContour(4) = getValue(theNode,'y2',0);
 
         case {'polygon','polyline'}
             points = getValue(theNode,'points');
@@ -97,22 +97,22 @@ if ~isempty(name)
             y = points(2:2:end);
 
             % if polgyon isn't closed, close it
-            if strcmp(name,'polygon') && (x(1)~=x(end) || y(1) ~= y(end))
+            if strcmp(name,'polygon') && ~isempty(x) && (x(1)~=x(end) || y(1) ~= y(end))
                 x(end+1) = x(1);
                 y(end+1) = y(1);
             end
             thisContour = [x(1:end-1), y(1:end-1), x(2:end), y(2:end)];
 
         case 'rect'
-            x = getValue(theNode,'x');
-            y = getValue(theNode,'y');
+            x = getValue(theNode,'x',0);
+            y = getValue(theNode,'y',0);
             w = getValue(theNode,'width');
             h = getValue(theNode,'height');
             thisContour = [[x,y,x+w,y];[x+w,y,x+w,y+h];[x+w,y+h,x,y+h];[x,y+h,x,y]];
 
         case {'circle','ellipse'}
-            cx = getValue(theNode,'cx');
-            cy = getValue(theNode,'cy');
+            cx = getValue(theNode,'cx',0);
+            cy = getValue(theNode,'cy',0);
             if strcmp(name,'circle')
                 rx = abs(getValue(theNode,'r'));
                 ry = rx;
@@ -301,8 +301,8 @@ if ~isempty(name)
                     case {'A','a'}
                         numCoord = 7;
                         P0 = prevPos';
-                        rx = abs(coords(1)); rx2 = rx*rx;
-                        ry = abs(coords(2)); ry2 = ry*ry;
+                        rx = abs(coords(1));
+                        ry = abs(coords(2));
                         rotAng = coords(3);
                         fA = coords(4); % use large arc?
                         fS = coords(5); % sweep clockwise?
@@ -310,6 +310,22 @@ if ~isempty(name)
                             P1 = coords(6:7);
                         else
                             P1 = coords(6:7) + P0;
+                        end
+                        % Consume each parameter set, even for omitted arcs.
+                        prevPos = P1';
+                        if numel(coords) > numCoord
+                            coords = coords(numCoord+1:end);
+                            nextCom = thisCom;
+                        end
+
+                        % SVG 1.1 F.6.2: coincident endpoints omit the arc;
+                        % a zero radius makes it a straight line.
+                        if isequal(P0,P1) || rx == 0 || ry == 0
+                            if ~isequal(P0,P1)
+                                thisContour = [thisContour; P0',P1'];
+                            end
+                            prevCom = thisCom;
+                            continue;
                         end
 
                         % math for conversion to center parametrization
@@ -321,11 +337,17 @@ if ~isempty(name)
                         rotMat = [[cosA,sinA];[-sinA,cosA]];
 
                         P0r = rotMat * (P0-P1)/2;
-                        P0r2 = P0r .* P0r;
-
-                        % This is the center of the ellipse in transformed
-                        % coordinates
-                        Cr = sqrt((rx2*ry2 - rx2*P0r2(2) - ry2*P0r2(1)) / (rx2*P0r2(2) + ry2*P0r2(1))) * [rx*P0r(2)/ry ; -ry*P0r(1)/rx];
+                        % SVG 1.1 F.6.6: enlarge both radii uniformly if the
+                        % ellipse cannot span the chord. Its center is then
+                        % exactly the midpoint in transformed coordinates.
+                        scale = hypot(P0r(1)/rx,P0r(2)/ry);
+                        if scale >= 1
+                            rx = scale * rx;
+                            ry = scale * ry;
+                            Cr = [0;0];
+                        else
+                            Cr = (sqrt(1-scale^2)/scale) * [rx*P0r(2)/ry; -ry*P0r(1)/rx];
+                        end
 
                         if fA == fS
                             Cr = -Cr;
@@ -345,30 +367,26 @@ if ~isempty(name)
                         end
 
                         % draw the arc in transformed coordinate space
-                        numSeg = max(4,round(2*pi*max(rx,ry)*(ang1-ang0)/360 / 5));
-                        dAng = (ang1 - ang0) / numSeg;
-                        angles = [ang0:dAng:ang1]';
+                        numSeg = max(4,round(2*pi*max(rx,ry)*abs(ang1-ang0)/360 / 5));
+                        angles = linspace(ang0,ang1,numSeg+1)';
                         xR = rx * cosd(angles) + Cr(1);
                         yR = ry * sind(angles) + Cr(2);
 
                         % transform back to original space
                         x = cosA*xR - sinA*yR + (P0(1) + P1(1)) / 2;
                         y = sinA*xR + cosA*yR + (P0(2) + P1(2)) / 2;
+                        % Keep line segments exactly connected after rounding.
+                        x([1,end]) = [P0(1);P1(1)];
+                        y([1,end]) = [P0(2);P1(2)];
 
                         thisContour = cat(1,thisContour,cat(2,x(1:end-1),y(1:end-1),x(2:end),y(2:end)));
-                        prevPos = P1';
-                        if numel(coords) > numCoord
-                            coords = coords(numCoord+1:end);
-                            nextCom = thisCom;
-                        end
 
                     % close path with a straight line if it isn't closed already
                     case {'Z','z'}
                         if pathStartPos(1) ~= prevPos(1) || pathStartPos(2) ~= prevPos(2)
                             thisContour = cat(1,thisContour,[prevPos,pathStartPos]);
                         end
-                        prevPos = thisContour(end,3:4);
-                        pathStartPos = [];
+                        prevPos = pathStartPos;
 
                     otherwise
                         fprintf('Unknown path command %c\n',thisCom);
@@ -400,16 +418,16 @@ if ~isempty(name)
         end
 
         if ~isempty(transCommand)
+            transCommand(transCommand == ',') = ' ';
             openBrackets = find(transCommand == '(');
             closeBrackets = find(transCommand == ')');
             numTransforms = numel(openBrackets);
-            closeBrackets = [-1,closeBrackets];
+            closeBrackets = [0,closeBrackets];
 
             for t = numTransforms:-1:1
-                thisCommand = transCommand(closeBrackets(t)+2:openBrackets(t)-1);
+                thisCommand = strtrim(transCommand(closeBrackets(t)+1:openBrackets(t)-1));
                 %fprintf('Transformation: %s\n',thisCommand);
                 valStr = transCommand(openBrackets(t)+1:closeBrackets(t+1)-1);
-                valStr(valStr == ',') = ' ';
                 values = sscanf(valStr,'%f');
 
                 switch thisCommand
@@ -431,14 +449,14 @@ if ~isempty(name)
                     case 'rotate'
                         cc = thisContour;
                         if numel(values) == 3
-                            cc(:,[1,3]) = cc(:,[1,3]) + values(2);
-                            cc(:,[2,4]) = cc(:,[2,4]) + values(3);
+                            cc(:,[1,3]) = cc(:,[1,3]) - values(2);
+                            cc(:,[2,4]) = cc(:,[2,4]) - values(3);
                         end
                         thisContour(:,[1,3]) = cosd(values(1)) * cc(:,[1,3]) - sind(values(1)) * cc(:,[2,4]);
                         thisContour(:,[2,4]) = sind(values(1)) * cc(:,[1,3]) + cosd(values(1)) * cc(:,[2,4]);
                         if numel(values) == 3
-                            thisContour(:,[1,3]) = thisContour(:,[1,3]) - values(2);
-                            thisContour(:,[2,4]) = thisContour(:,[2,4]) - values(3);
+                            thisContour(:,[1,3]) = thisContour(:,[1,3]) + values(2);
+                            thisContour(:,[2,4]) = thisContour(:,[2,4]) + values(3);
                         end
 
                     case 'skewX'
@@ -463,6 +481,9 @@ if ~isempty(name)
         % save each piece separately
         contourBreaks = [contourBreaks,size(thisContour,1)+1];
         for b = 1:numel(contourBreaks)-1
+            if contourBreaks(b) == contourBreaks(b+1)
+                continue; % a moveto alone is not a contour
+            end
             vecLD.numContours = vecLD.numContours + 1;
             vecLD.contours{vecLD.numContours} = thisContour(contourBreaks(b):contourBreaks(b+1)-1,:);
         end
@@ -498,11 +519,15 @@ end
 end
 
 % local function to get attribute values
-function attrValue = getValue(theNode,attrName)
+function attrValue = getValue(theNode,attrName,defaultValue)
+if nargin < 3
+    defaultValue = [];
+end
 attrString = getAttribute(theNode,attrName);
 if isempty(attrString)
-    attrValue = [];
+    attrValue = defaultValue;
 else
+    attrString(attrString == ',') = ' ';
     attrValue = sscanf(attrString,'%f');
 end
 end
