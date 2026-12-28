@@ -1,4 +1,4 @@
-name: MATLAB datasets, images and segmentation
+name: Recheck all datasets, edge tracing and RGB after merge changes
 on:
   push:
     branches: [validation/matlab-r2025b]

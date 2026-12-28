@@ -1,4 +1,4 @@
-name: Recheck RGB Live Script with R2025b
+name: Verify RGB Live Script after contour merging
 on:
   push:
     branches: [validation/matlab-r2025b]

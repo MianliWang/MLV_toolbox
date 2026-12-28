@@ -4,13 +4,13 @@ function run_native_validation()
 assert(~exist('OCTAVE_VERSION','builtin'));
 src=fileparts(fileparts(mfilename('fullpath')));
 data=fullfile(src,'dataSets','Snodgrass_Vanderwart','Snodgrass_Vanderwart.mat');
-ref=tempname; old=path; restore=onCleanup(@()path(old));
+ref=tempname; old=path; restore=onCleanup(@()path(old)); %#ok<NASGU>
 fprintf('MATLAB %s | %s\n',version,computer)
 for name={'insertShape','imbinarize','bwdist','fitlm','xmlread','writetable'}
     disp(which(name{1}))
 end
 failures={};
-stages={'original','isolated','test_mlv_angles','test_mlv_junctions','test_mlv_geometry','test_mlv_statistics','test_mlv_svg','test_mlv_images','repaired','model','figures','taper','edge'};
+stages={'original','isolated','test_mlv_angles','test_mlv_junctions','test_mlv_geometry','test_mlv_statistics','test_mlv_svg','test_mlv_images','test_portable_raster','test_portable_medial','test_merge_parity','test_aperture_parity','repaired','model','figures','taper','edge'};
 for k=1:numel(stages)
     stage=stages{k}; t=tic;
     fprintf('MLV native: %s\n',stage);

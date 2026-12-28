@@ -30,7 +30,7 @@ jobs:
         with:
           persist-credentials: false
           repository: MianliWang/pyMLV
-          ref: aa11dab7184526cc90eb7f5997aa315abf3d88de
+          ref: 7984e9a7a1ae935b54adfa468ba49497033e70be
           path: pyMLV
           sparse-checkout: |
             MLVcode
@@ -67,5 +67,5 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           test "$(wc -l < manifest.txt)" -eq 5
-          xargs -d '\n' -n1 -P2 bash -c '
+          xargs -t -d '\n' -n1 -P2 bash -c '
             python pyMLV/tests/compare_pixels.py "$1" "reference/$(basename "$1")"' _ < manifest.txt
