@@ -13,11 +13,22 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
-          sparse-checkout: tests
+          sparse-checkout: |
+            tests
+            MLVcode/private
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          repository: MianliWang/pyMLV
+          ref: 630858281a77d11772248236ead1caf0ad1a2f1c
+          path: pyMLV
+          sparse-checkout: MLVcode
+      - run: python3 -m pip install numpy==2.1.1 scipy==1.15.2
       - uses: matlab-actions/setup-matlab@31e8a613854930ab264642ff7484d4461689f95c
         with:
           release: R2025b
           products: Image_Processing_Toolbox Computer_Vision_Toolbox
       - uses: matlab-actions/run-command@6ae2bf9f18a9a17cac2dea4f3b7c57b15ab36fde
         with:
-          command: addpath('tests'), probe_distance, probe_thinning, probe_raster
+          command: addpath('tests'), probe_compare
+      - run: python3 tests/probe_compare.py
