@@ -1,12 +1,13 @@
-function MAT = computeMAT(imgLD,threshold_angle)
-% MAT = computeMAT(imgLD, threshold_angle)
+function MAT = computeMAT(imgLD,threshold_angle,mode)
+% MAT = computeMAT(imgLD, threshold_angle, mode)
 %   Extracts the Medial Axis Transform from a given line drawing image (imgLD) and 
 %   returns its distance map, its average out flux (AOF) map and the skeleton.
 % 
 % Input: 
 %   imgLD - a line drawing image
 %   threshold_angle - threshold on the object angle
-%                    default: 28 degrees
+%                    default: [] selects a flux threshold of 0.3
+%   mode - 'native' (default) or 'portable' for base MATLAB extraction
 %
 % Output:
 %   MAT - a matlab struct with the following fields:
@@ -26,10 +27,11 @@ function MAT = computeMAT(imgLD,threshold_angle)
 %------------------------------------------------------
 
 binaryImage = imgLD;
+if nargin < 3, mode = 'native'; end
 
 
 % aof = 2/pi * sin(Object_Angle)
-if nargin < 2
+if nargin < 2 || isempty(threshold_angle)
     % 28 degrees 
     threshold = 0.3; 
 else
@@ -37,11 +39,13 @@ else
 end
 
 % in case the input image has three channels
-if(length(size(binaryImage))==3)
+if strcmp(mode,'portable') && ndims(binaryImage) == 3 && ismember(size(binaryImage,3),[3 4])
+    binaryImage = any(binaryImage(:,:,1:3) ~= 0,3);
+elseif ndims(binaryImage) == 3
     binaryImage = rgb2gray(binaryImage);
 end
 
-[fluxImage,skeletonImage,distImage,~]=extract2DSkeletonFromBinaryImage(binaryImage,threshold);
+[fluxImage,skeletonImage,distImage,~]=extract2DSkeletonFromBinaryImage(binaryImage,threshold,mode);
 
 % skeleton
 MAT.skeleton = skeletonImage;

@@ -1,5 +1,5 @@
-function [vecLD,MAT,MATskel] = computeAllMATfromVecLD(vecLD)
-% [vecLD,MAT,MATskel] = computeAllMATfromVecLD(vecLD)
+function [vecLD,MAT,MATskel] = computeAllMATfromVecLD(vecLD,mode)
+% [vecLD,MAT,MATskel] = computeAllMATfromVecLD(vecLD,mode)
 %   Computes the medial axis properties for a line drawing structure.
 %
 % Input:
@@ -7,6 +7,8 @@ function [vecLD,MAT,MATskel] = computeAllMATfromVecLD(vecLD)
 %   rendered into an image in order to compute the medial axis properties.
 %   If vecLD is an entire vector of line drawings, the properties are
 %   computed for each of them in turn.
+%   mode - 'native' (default) or 'portable' for rendering, extraction and
+%   projection. Computing branch properties still requires toolboxes.
 %
 % Output:
 %   vecLD - the line drawing structure with the medial axis properties added.
@@ -27,6 +29,7 @@ function [vecLD,MAT,MATskel] = computeAllMATfromVecLD(vecLD)
 %------------------------------------------------------
 
 % Deal with the case of a vector of vecLD structures
+if nargin < 2, mode = 'native'; end
 if isempty(vecLD)
     MAT = repmat(struct(),size(vecLD));
     MATskel = MAT;
@@ -38,7 +41,7 @@ if numel(vecLD) > 1
     ratings = cell(size(vecLD));
     for l = 1:numel(vecLD)
         fprintf('Processing %s (%d of %d)...\n',vecLD(l).originalImage,l,numel(vecLD));
-        [drawings{l},transforms{l},ratings{l}] = computeAllMATfromVecLD(vecLD(l));
+        [drawings{l},transforms{l},ratings{l}] = computeAllMATfromVecLD(vecLD(l),mode);
     end
     MAT = reshape([transforms{:}],size(vecLD));
     MATskel = reshape([ratings{:}],size(vecLD));
@@ -48,13 +51,13 @@ if numel(vecLD) > 1
 end
 
 % This is the actual process for a single vecLD
-img = renderLinedrawing(vecLD);
-MAT = computeMAT(img);
+img = renderLinedrawing(vecLD,[],[],1,[0 0 0],mode);
+MAT = computeMAT(img,[],mode);
 [MATimg,MATskel] = computeAllMATproperties(MAT,img);
 properties = fieldnames(MATimg);
 
 for p = 1:length(properties)
     thisPropImg = MATimg.(properties{p});
-    vecLD = MATpropertiesToContours(vecLD,thisPropImg,properties{p});
+    vecLD = MATpropertiesToContours(vecLD,thisPropImg,properties{p},mode);
     vecLD = getMATpropertyStats(vecLD,properties{p});
 end

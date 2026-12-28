@@ -1,5 +1,5 @@
-function vecLD = MATpropertiesToContours(vecLD,MATpropertyImage,property)
-% vecLD = MATpropertiesToContours(vecLD,MATpropertyImage,property)
+function vecLD = MATpropertiesToContours(vecLD,MATpropertyImage,property,mode)
+% vecLD = MATpropertiesToContours(vecLD,MATpropertyImage,property,mode)
 %   Maps the MAT properties from the MATpropertyImage back onto the
 %   contours given by vecLD and stores the results for each contour in the
 %   vecLD data structure.
@@ -9,6 +9,7 @@ function vecLD = MATpropertiesToContours(vecLD,MATpropertyImage,property)
 %   MATpropertyImage - image with the MAT properties as obtained from mapMATtoContour
 %   property - string with the name of the property. This string will be
 %              used to name the field inside the vecLD data structure.
+%   mode - 'native' (default) or 'portable', as used for renderLinedrawing.
 %
 % See also: mapMATtoContour
 
@@ -23,10 +24,18 @@ function vecLD = MATpropertiesToContours(vecLD,MATpropertyImage,property)
 %------------------------------------------------------
 
 
+if nargin < 4
+    mode = 'native';
+end
+portable = strcmp(mode,'portable');
+if ~portable && ~strcmp(mode,'native')
+    error('MATpropertiesToContours:Mode','Expected native or portable mode.');
+end
+
 % define a vector for scaling the coordinates up or down as needed
 % MATpropertyImage = MATpropertyImage';
 imsize = size(MATpropertyImage);
-scaleVec = imsize([2,1]) ./ vecLD.imsize;
+scaleVec = imsize([2,1]) ./ double(vecLD.imsize(:)');
 scaleVec = [scaleVec,scaleVec];
 
 vecLD.(property) = cell(1,vecLD.numContours);
@@ -38,14 +47,19 @@ allInd = [];
 allProp = [];
 
 for c = 1:vecLD.numContours
-    img = zeros(imsize);    
-    scaledCoords = vecLD.contours{c} .* repmat(scaleVec,size(vecLD.contours{c},1),1);
-    img = insertShape(img,'Line',scaledCoords,'Color','w','LineWidth',1,'SmoothEdges',false);
-    img = squeeze(img(:,:,1));
-    
-    thisInd = find(img > 0);
-    thisProp = MATpropertyImage(thisInd)';
+    if portable
+        thisInd = unique(portableLineIndices(vecLD.contours{c},vecLD.imsize,imsize([2 1])));
+    else
+        img = zeros(imsize);
+        scaledCoords = vecLD.contours{c} .* repmat(scaleVec,size(vecLD.contours{c},1),1);
+        img = insertShape(img,'Line',scaledCoords,'Color','w','LineWidth',1,'SmoothEdges',false);
+        thisInd = find(img(:,:,1) > 0);
+    end
+    thisProp = reshape(MATpropertyImage(thisInd),1,[]);
     validProp = (thisProp~=0);
+    if portable
+        validProp = validProp & isfinite(thisProp);
+    end
     allMeans(c) = mean(thisProp(validProp));
     thisProp(~validProp) = NaN;
     vecLD.(property){c} = thisProp;
