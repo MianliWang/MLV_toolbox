@@ -1,4 +1,4 @@
-name: Run RGB Live Script
+name: Recheck RGB Live Script with R2025b
 on:
   push:
     branches: [validation/matlab-r2025b]

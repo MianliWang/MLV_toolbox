@@ -1,0 +1,76 @@
+name: Native full-size medial axes on five examples
+on:
+  push:
+    branches: [validation/matlab-r2025b]
+    paths: ['.github/workflows/original-size.yml']
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 65
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [1, 2, 3]
+    env:
+      MPLBACKEND: Agg
+      OPENBLAS_NUM_THREADS: 1
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /MLVcode/*.m
+            /MLVcode/private/
+            /tests/test_portable*.m
+            /tests/full_sample.py
+            /dataSets/*/*.mat
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          repository: MianliWang/pyMLV
+          ref: aa11dab7184526cc90eb7f5997aa315abf3d88de
+          path: pyMLV
+          sparse-checkout: |
+            MLVcode
+            tests
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r pyMLV/requirements-test.txt -c pyMLV/tests/constraints.txt
+      - uses: matlab-actions/setup-matlab@31e8a613854930ab264642ff7484d4461689f95c
+        with:
+          release: R2025b
+          products: Image_Processing_Toolbox Statistics_and_Machine_Learning_Toolbox Computer_Vision_Toolbox
+      - name: Render raw drawings, compute native MAT and compare portable outputs
+        uses: matlab-actions/run-command@6ae2bf9f18a9a17cac2dea4f3b7c57b15ab36fde
+        with:
+          command: >-
+            addpath('MLVcode','tests'), test_portable_medial, test_portable_raster,
+            files=dir('dataSets/*/*.mat'), assert(numel(files)==30),
+            chosen=[1,3,24,15,29], indices=[1,1,57,1,11],
+            group=${{ matrix.group }},
+            fd=fopen('full.txt','w'),
+            for k=group:3:numel(chosen),
+              f=files(chosen(k)), src=fullfile(f.folder,f.name),
+              a=load(src,'vecLD'); d=a.vecLD(indices(k));
+              fprintf('Sample %s drawing %d, size %s\n',f.name,indices(k),mat2str(d.imsize)),
+              rgb=renderLinedrawing(d);
+              assert(isequal(rgb,renderLinedrawing(d,[],[],1,[0 0 0],'portable'))),
+              native=computeMAT(rgb); alt=computeMAT(rgb,[],'portable');
+              assert(isequal(native.skeleton,alt.skeleton) && isequal(native.distance_map,alt.distance_map)),
+              err=max(abs(native.AOF-alt.AOF),[],'all'),
+              assert(err<=1e-9),
+              fprintf('PASS full MATLAB %s skeleton %d flux error %.12g\n',f.name,nnz(native.skeleton),err),
+              dest=sprintf('full%d.mat',k), save(dest,'-struct','native','-v7'),
+              fprintf(fd,'%s %d %s\n',src,indices(k),dest),
+            end,
+            fclose(fd)
+      - name: Check Python on each original-size drawing
+        run: |
+          while read -r src index dest
+          do
+            python tests/full_sample.py "$src" "$index" "$dest"
+          done < full.txt
