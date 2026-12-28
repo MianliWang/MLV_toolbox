@@ -15,6 +15,22 @@ assert(abs(averageProperty(x,'curvature')-180/7)<tol);
 assert(isequal(index,2) && clean.numContours == 1);
 x = computeCurvature(drawing({[0 1 1 2;1 2 2 1]}));
 assert(max(abs(x.curvatures{1}-90/sqrt(2)))<tol);
+% Keep tiny positive steps distinct from repeated vertices. Reversing the
+% drawing tests the shared final turn and both length denominators.
+h = 2^-43;
+lines = [-h 0 0 0;0 0 0 0;0 0 4 3];
+turn = atan2d(3,4);
+x = computeCurvature(drawing({lines,lines(end:-1:1,[3 4 1 2])}));
+assert(isequal(x.lengths{1},[h;0;5]));
+assert(max(abs(x.curvatures{1}.*[h 1 5]-[turn 0 turn])) < 1e-13);
+assert(isequal(x.curvatures{1},fliplr(x.curvatures{2})));
+for a = 0:0.5:180
+    x = computeCurvature(drawing({[-h 0 0 0;0 0 cosd(a) sind(a)]}));
+    assert(abs(x.curvatures{1}(1)*h-a) < 1e-13);
+end
+% A very small turn near 360 degrees is lost by subtracting orientations.
+x = computeCurvature(drawing({[-h 0 0 0;0 0 1 h*1e-4]}));
+assert(abs(x.curvatures{1}(1)-1e-4*180/pi) < 1e-16);
 v = drawing({uint16([11 11 1 1]),uint16([6 6 11 1])});
 x = computeContourProperties(v);
 assert(isequal(x.contours,v.contours) && x.orientations{1}==135);

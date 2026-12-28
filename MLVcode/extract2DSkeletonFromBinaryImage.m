@@ -1,10 +1,12 @@
-function [fluxImage,skeletonImage,distImage,thin_boundary]=extract2DSkeletonFromBinaryImage(binaryImage,threshold)
-% [fluxImage,skeletonImage,distImage,thin_boundary]=extract2DSkeletonFromBinaryImage(binaryImage,threshold)
+function [fluxImage,skeletonImage,distImage,thin_boundary]=extract2DSkeletonFromBinaryImage(binaryImage,threshold,mode)
+% [fluxImage,skeletonImage,distImage,thin_boundary]=extract2DSkeletonFromBinaryImage(binaryImage,threshold,mode)
 %   extracts Skeleton From Binary Image
 %
 % Input:
 %   binaryImage - binary image
-%   threshold - 
+%   threshold - minimum average flux
+%   mode - 'native' (default) uses Image Processing Toolbox. 'portable'
+%          uses base MATLAB with directional thinning and Euclidean distance.
 % Output:
 %   fluxImage - average outward flux image computed from the distance transform
 %   skeletonImage - a binary image the same size as imgLD. 1s represent where skeleton appears
@@ -37,7 +39,15 @@ function [fluxImage,skeletonImage,distImage,thin_boundary]=extract2DSkeletonFrom
 % Check the https://github.com/mrezanejad/AOFSkeletons
 
 
-thin_boundary = double(~bwmorph(~binaryImage,'skel',inf));
+if nargin < 3, mode = 'native'; end
+if strcmp(mode,'portable')
+    validateattributes(threshold,{'numeric'},{'scalar','real','finite','nonnegative'});
+    thin_boundary = double(~mlvThin(~binaryImage));
+elseif strcmp(mode,'native')
+    thin_boundary = double(~bwmorph(~binaryImage,'skel',inf));
+else
+    error('MLV:Mode','Expected native or portable mode.');
+end
 
 
 number_of_samples = 60;
@@ -48,11 +58,23 @@ area_threshold = max(floor(fraction*max(size(binaryImage,1),size(binaryImage,2))
 
 % Computing Gradient Vector Field
 %fprintf('Distance function and gradient vector field is being computed ...\n');
-[distImage,IDX] = computeGradientVectorField(thin_boundary);
+[distImage,IDX] = computeGradientVectorField(thin_boundary,mode);
 % Consider a sphere with radius 1 with some sample points on that
 sphere_points = sample_sphere_2D(number_of_samples);
 % Computing Average outward flux
 %fprintf('Average outward flux is being computed ...\n');
+if ~any(IDX(:))
+    % Without a target there is no vector field to sample.
+    fluxImage = zeros(size(distImage));
+    skeletonImage = false(size(distImage));
+    return
+end
+if strcmp(mode,'portable')
+    fluxImage = mlvPortableFlux(distImage,IDX,sphere_points);
+    candidate = fluxImage > 0 & fluxImage >= threshold*number_of_samples;
+    skeletonImage = mlvAreaOpen(mlvThin(candidate),area_threshold);
+    return
+end
 fluxImage = computeAOF(distImage,IDX,sphere_points,epsilon);
 skeletonImage = fluxImage;
 skeletonImage(fluxImage < threshold*number_of_samples) = 0;

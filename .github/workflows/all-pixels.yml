@@ -1,0 +1,71 @@
+name: Compare full rasters and reduced medial axes with MATLAB
+on:
+  push:
+    branches: [validation/matlab-r2025b]
+    paths: ['.github/workflows/all-pixels.yml']
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 65
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [1, 2, 3, 4, 5, 6]
+    env:
+      MPLBACKEND: Agg
+      OPENBLAS_NUM_THREADS: 1
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /MLVcode/*.m
+            /MLVcode/private/
+            /tests/check_native_raster.m
+            /dataSets/*/*.mat
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          repository: MianliWang/pyMLV
+          ref: aa11dab7184526cc90eb7f5997aa315abf3d88de
+          path: pyMLV
+          sparse-checkout: |
+            MLVcode
+            tests
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r pyMLV/requirements-test.txt -c pyMLV/tests/constraints.txt
+      - uses: matlab-actions/setup-matlab@31e8a613854930ab264642ff7484d4461689f95c
+        with:
+          release: R2025b
+          products: Image_Processing_Toolbox Statistics_and_Machine_Learning_Toolbox Computer_Vision_Toolbox
+      - name: Export from MATLAB and check each file independently
+        uses: matlab-actions/run-command@6ae2bf9f18a9a17cac2dea4f3b7c57b15ab36fde
+        with:
+          command: >-
+            addpath('MLVcode','pyMLV/tests','tests'),
+            files=dir('dataSets/*/*.mat'), assert(numel(files)==30),
+            group=${{ matrix.group }},
+            mkdir('reference'), fid=fopen('manifest.txt','w'), failures=0,
+            if group==1, failures=failures+check_native_raster(false), end,
+            for k=group:6:numel(files),
+              f=files(k), data=fullfile(f.folder,f.name), dest=fullfile('reference',f.name),
+              disp(f.name),
+              try,
+                export_pixel_reference(data,dest,'native'),
+                fprintf(fid,'%s\n',data),
+              catch ex,
+                disp(getReport(ex,'extended','hyperlinks','off')), failures=failures+1,
+              end,
+            end,
+            fclose(fid), assert(failures==0,'One or more checks failed.')
+      - name: Independently compute and compare Python outputs
+        if: ${{ !cancelled() }}
+        run: |
+          test "$(wc -l < manifest.txt)" -eq 5
+          xargs -d '\n' -n1 -P2 bash -c '
+            python pyMLV/tests/compare_pixels.py "$1" "reference/$(basename "$1")"' _ < manifest.txt

@@ -1,5 +1,5 @@
-function img = renderLinedrawing(vecLD,img,imsize,lineWidth,color)
-% img = renderLinedrawing(vecLD,img,imSize,lineWidth,color)
+function img = renderLinedrawing(vecLD,img,imsize,lineWidth,color,mode)
+% img = renderLinedrawing(vecLD,img,imSize,lineWidth,color,mode)
 %   Draws the vectorized line drawing into an image.
 %
 % Input:
@@ -13,6 +13,8 @@ function img = renderLinedrawing(vecLD,img,imsize,lineWidth,color)
 %               default: 1
 %   color - the RGB color for drawing the contours.
 %           default: [0,0,0] (black)
+%   mode - 'native' uses insertShape (default). 'portable' draws one-pixel
+%          lines from one-based coordinates using the same rule as pyMLV.
 %
 % Return:
 %   img - the RGB image with the contours drawn in.
@@ -28,6 +30,9 @@ function img = renderLinedrawing(vecLD,img,imsize,lineWidth,color)
 %------------------------------------------------------
 
 
+if nargin < 6
+    mode = 'native';
+end
 if nargin < 5
     color = [0,0,0];
 end
@@ -45,6 +50,34 @@ end
 
 if nargin < 2
     img = [];
+end
+if strcmp(mode,'portable')
+    source = double(vecLD.imsize(:)');
+    validateattributes(source,{'double'},{'numel',2,'positive','finite','real'});
+    target = double(imsize(:)');
+    validateattributes(target,{'double'},{'numel',2,'positive','finite','real'});
+    target = floor(target) + (target-floor(target) >= 0.5);
+    if any(target < 1)
+        error('renderLinedrawing:Size','Each dimension must round to at least one pixel.');
+    end
+    if ~isequal(lineWidth,1)
+        error('renderLinedrawing:Width','Portable lines must be one pixel wide.');
+    end
+    validateattributes(color,{'numeric'},{'numel',3,'real','finite'});
+    if isempty(img)
+        img = ones(target(2),target(1),3);
+    elseif ~isequal(size(img),[target(2) target(1) 3])
+        error('renderLinedrawing:Size','Expected an RGB image matching imsize.');
+    end
+    for c = 1:vecLD.numContours
+        idx = portableLineIndices(vecLD.contours{c},source,target);
+        for channel = 1:3
+            img(idx + (channel-1)*prod(target)) = color(channel);
+        end
+    end
+    return
+elseif ~strcmp(mode,'native')
+    error('renderLinedrawing:Mode','Expected native or portable mode.');
 end
 if isempty(img)
     imsize = round(imsize);

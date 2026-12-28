@@ -1,4 +1,4 @@
-name: MATLAB datasets and images
+name: MATLAB datasets, images and segmentation
 on:
   push:
     branches: [validation/matlab-r2025b]

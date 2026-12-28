@@ -1,9 +1,10 @@
-function [D,IDX] = computeGradientVectorField(binaryImage)
-% [D,IDX] = computeGradientVectorField(binaryImage)
+function [D,IDX] = computeGradientVectorField(binaryImage,mode)
+% [D,IDX] = computeGradientVectorField(binaryImage,mode)
 %   Computes Gradient Vector Field
 %
 % Input:
 %   binaryImage - binary image to compute the gradient vector field
+%   mode - 'native' (default) or 'portable' for a toolbox-free transform
 % Output:
 %   D - distance map computed with respect to the binary image.
 %   IDX - the index of the closest point to the boundary
@@ -31,6 +32,22 @@ function [D,IDX] = computeGradientVectorField(binaryImage)
 
 
 
+if nargin < 2, mode = 'native'; end
+if strcmp(mode,'portable')
+    image = binaryImage ~= 0;
+    % Outer border pixels have both foreground and background neighbors.
+    count = conv2(double(image),ones(3),'same');
+    border = ~image & count > 0 & count < 8;
+    border([1 end],:) = false;
+    border(:,[1 end]) = false;
+    [outside,IDX] = mlvDistance(~image);
+    [inside,other] = mlvDistance(image | border);
+    IDX(inside > 0) = other(inside > 0);
+    D = outside - inside;
+    return
+elseif ~strcmp(mode,'native')
+    error('MLV:Mode','Expected native or portable mode.');
+end
 newBinaryImage = binaryImage;
 outerBoundary = getOuterBoundary(binaryImage,0);
 
