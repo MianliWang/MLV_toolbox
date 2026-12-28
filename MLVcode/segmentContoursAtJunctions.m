@@ -33,106 +33,56 @@ newLD.lineMethod = vecLD.lineMethod;
 newLD.numContours = 0;
 newLD.contours = {};
 
-% loop over the contours of the old
+% Index the cuts once. Preserve detector order for equal distances.
+cuts = cell(1,vecLD.numContours);
+for j = 1:numel(vecLD.junctions)
+    hit = vecLD.junctions(j);
+    for k = 1:numel(hit.contourIDs)
+        c = hit.contourIDs(k);
+        cuts{c}(end+1,:) = [hit.segmentIDs(k), double(hit.position(:)')];
+    end
+end
 for c = 1:vecLD.numContours
-    % find all junctions for this contour
-    thisJunctions = [];
-    thisSegments = [];
-    for jj = 1:numel(vecLD.junctions)
-        thisCidx= find(vecLD.junctions(jj).contourIDs == c);
-        if ~isempty(thisCidx)
-            thisSegments = [thisSegments,vecLD.junctions(jj).segmentIDs(thisCidx)];
-            thisJunctions = [thisJunctions,repmat(jj,1,numel(thisCidx))];
-        end
+    if isempty(cuts{c})
+        newLD.contours{end+1} = vecLD.contours{c};
+        continue
     end
-
-    % no junctions? Just copy the contour and be done.
-    if isempty(thisJunctions)
-        newLD.numContours = newLD.numContours + 1;
-        newLD.contours{newLD.numContours} = vecLD.contours{c};
-        continue;
-    end
-
-    % sort the segments
-    [sortedSeg,segIdx] = sort(thisSegments,'ascend');
-
-    % loop over the junction points, and deal with the special case of
-    % multiple junctions within the same segment
-    points = [];
-    uniqueSeg = unique(sortedSeg);
-    for u = 1:numel(uniqueSeg)
-        currSeg = find(sortedSeg == uniqueSeg(u));
-
-        % just one junction in this segment? Easy
-        if numel(currSeg) == 1
-            % just one junction in this segment? Easy
-            points = [points;vecLD.junctions(thisJunctions(segIdx(currSeg))).position];
-        else
-            % multiple junctions? Need to figure which ones are clsoest to
-            % the start point of this semgent
-            startPoint = vecLD.contours{c}(uniqueSeg(u),1:2);
-            distances = NaN(1,numel(currSeg));
-
-            % compute the distances
-            thisPoints = [];
-            for j = 1:numel(currSeg)
-                thisPoints = [thisPoints;vecLD.junctions(thisJunctions(segIdx(currSeg(j)))).position];
-                distances(j) = sum((startPoint - thisPoints(j,:)).^2);
+    lines = double(vecLD.contours{c});
+    ids = cuts{c}(:,1);
+    points = cuts{c}(:,2:3);
+    distances = sum((points-lines(ids,1:2)).^2,2);
+    [~,order] = sortrows([ids distances],[1 2]);
+    at = 1;
+    piece = zeros(0,4);
+    for seg = 1:size(lines,1)
+        start = lines(seg,1:2);
+        finish = lines(seg,3:4);
+        hasCut = false;
+        while at <= numel(order) && ids(order(at)) == seg
+            point = points(order(at),:);
+            if any(start ~= point)
+                piece(end+1,:) = [start point];
             end
-
-            % sort by distance, and store points
-            [~,distIdx] = sort(distances,'ascend');
-            points = [points;thisPoints(distIdx,:)];
-        end
-    end
-
-    % add the end point of the last segment, unless it's already the last point
-    endpoint = vecLD.contours{c}(end,3:4);
-    dist = sqrt(sum((endpoint - points(end,:)).^2));
-    if dist > 0.01
-        points = [points;endpoint];
-        sortedSeg = [sortedSeg,size(vecLD.contours{c},1)];
-    end
-
-    % set the start point to the start point of the first segment
-    prevSeg = 1;
-    prevPoint = vecLD.contours{c}(1,1:2);
-    newContour = [];
-
-    % loop over all junciton points and cut and assign segments as needed
-    for s = 1:numel(sortedSeg)
-        seg = sortedSeg(s);
-
-        % special case if we stay within the same segment
-        if seg == prevSeg
-            newContour = [prevPoint,points(s,:)];
-            prevPoint = points(s,:);
-        else
-            % add the remaining bit from the previous segment
-            newContour = [prevPoint,vecLD.contours{c}(prevSeg,3:4)];
-            prevSeg = prevSeg + 1;
-
-            % now add whole segments until we hit the segment with the next junction
-            if prevSeg < seg
-                newContour = [newContour; vecLD.contours{c}(prevSeg:seg-1,:)];
+            if ~isempty(piece)
+                newLD.contours{end+1} = piece;
+                piece = zeros(0,4);
             end
-
-            % now add the bit of the current segment until the junction
-            newContour = [newContour; [vecLD.contours{c}(seg,1:2),points(s,:)]];
-            prevSeg = seg;
-            prevPoint = points(s,:);
+            start = point;
+            at = at+1;
+            hasCut = true;
         end
-
-        % A junction can coincide with either endpoint, or be
-        % referenced by both segments at a vertex.
-        newContour = newContour(any(newContour(:,1:2) ~= newContour(:,3:4),2),:);
-        if isempty(newContour)
-            continue;
+        % The endpoint tolerance only applies to a cut on the final
+        % segment itself. A loop may return to a much earlier cut.
+        if seg == size(lines,1) && hasCut && norm(start-finish) <= 0.01
+            continue
         end
-        % add the newly constructed contour to the new LD
-        newLD.numContours = newLD.numContours + 1;
-        newLD.contours{newLD.numContours} = newContour;
+        if any(start ~= finish)
+            piece(end+1,:) = [start finish];
+        end
     end
-
-    % that's it for this old contour
+    if ~isempty(piece)
+        newLD.contours{end+1} = piece;
+    end
+end
+newLD.numContours = numel(newLD.contours);
 end

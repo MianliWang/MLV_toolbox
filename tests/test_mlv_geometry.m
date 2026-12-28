@@ -75,6 +75,15 @@ for k = 1:40
     assert(norm(delta(1:2)-delta(3:4))<tol);
 end
 
+% A loop returning to the last cut still contains a positive length tail.
+v = drawing({uint16([1 1 4 1;4 1 4 4;4 4 4 1])});
+v.junctions = struct('position',[4 1],'contourIDs',1,'segmentIDs',1);
+x = segmentContoursAtJunctions(v);
+assert(x.numContours==2 && isequal(x.contours{2},[4 1 4 4;4 4 4 1]));
+v.junctions.position = [2.5 1];
+x = segmentContoursAtJunctions(v);
+assert(isequal(x.contours{1},[1 1 2.5 1]));
+
 % Compare arc-length budgets on an exact tie and an oversized contour.
 for lengths = {[2 2 2 2],[2 3 9],[1 2 3 4],[8]}
     l = lengths{1};

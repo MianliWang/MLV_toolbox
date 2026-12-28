@@ -25,8 +25,9 @@ function maskedLD = applyCircularAperture(vecLD,radius)
 % Contact: dirk.walther@gmail.com
 %------------------------------------------------------
 
+center = double(vecLD.imsize(:).') / 2;
 if nargin < 2
-    radius = min(vecLD.imsize)/2;
+    radius = min(center);
 end
 
 % prep the new data structure
@@ -36,9 +37,12 @@ maskedLD.lineMethod = vecLD.lineMethod;
 maskedLD.numContours = 0;
 maskedLD.contours = {};
 
-center = vecLD.imsize / 2;
-
 validateattributes(radius,{'numeric'},{'scalar','real','finite','nonnegative'});
+r2 = double(radius)^2;
+if r2 == 0
+    return;
+end
+boundaryTol = 8*eps(r2);
 for c = 1:vecLD.numContours
     segments = double(vecLD.contours{c});
     current = zeros(0,4);
@@ -46,40 +50,49 @@ for c = 1:vecLD.numContours
         a = segments(s,1:2);
         b = segments(s,3:4);
         d = b-a;
-        len = hypot(d(1),d(2));
-        if len == 0
+        dd = d(1)^2 + d(2)^2;
+        if dd == 0
             continue;
         end
-        % Distances along the line, measured from a. A visible chord
-        % can have both original endpoints outside the disk.
-        u = d / len;
-        offset = center-a;
-        along = dot(offset,u);
-        across = abs(offset(1)*u(2)-offset(2)*u(1));
-        if across >= radius
-            continue; % a tangent has no positive-length segment
-        end
-        halfChord = sqrt((radius-across)*(radius+across));
-        first = max(0,along-halfChord);
-        last = min(len,along+halfChord);
-        if last <= first
-            continue;
-        end
-        % Preserve original vertices at joins, even on the boundary.
-        if norm(a-center) > radius
-            a = a + first*u;
-        end
-        if norm(b-center) > radius
-            b = segments(s,1:2) + last*u;
-        end
-        if last-first <= 8*eps(max(1,len))
-            continue;
-        end
-        if ~isempty(current) && ~isequal(current(end,3:4),a)
+        p = a-center;
+        q = b-center;
+        da = p(1)^2 + p(2)^2 - r2;
+        db = q(1)^2 + q(2)^2 - r2;
+        outsideA = da > boundaryTol;
+        outsideB = db > boundaryTol;
+        % Only join at an original, visible vertex. Check before skipping
+        % invisible segments, which may lead back to the same boundary.
+        if ~isempty(current) && (outsideA || ~isequal(current(end,3:4),a))
             maskedLD.contours{end+1} = current;
             current = zeros(0,4);
         end
+        if outsideA || outsideB
+            % An endpoint on the circle facing out has no visible length.
+            if (da >= -boundaryTol && p(1)*d(1)+p(2)*d(2) >= 0) || ...
+               (db >= -boundaryTol && q(1)*d(1)+q(2)*d(2) <= 0)
+                continue;
+            end
+            % Use the unnormalized line to avoid manufacturing a short
+            % chord when a tangent's unit vector rounds toward the center.
+            cross = p(1)*d(2)-p(2)*d(1);
+            disc = r2*dd - cross^2;
+            if disc <= 8*eps(r2*dd)
+                continue;
+            end
+            foot = center + (cross/dd)*[d(2) -d(1)];
+            half = (sqrt(disc)/dd)*d;
+            if outsideA
+                a = foot-half;
+            end
+            if outsideB
+                b = foot+half;
+            end
+        end
         current(end+1,:) = [a,b];
+        if outsideB
+            maskedLD.contours{end+1} = current;
+            current = zeros(0,4);
+        end
     end
     if ~isempty(current)
         maskedLD.contours{end+1} = current;

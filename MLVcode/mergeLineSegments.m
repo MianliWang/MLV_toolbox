@@ -21,100 +21,109 @@ function vecLD = mergeLineSegments(vecLD,threshParam)
 % Contact: Morteza.Rezanejad@gmail.com
 %------------------------------------------------------
 
-for cc = 1 : vecLD.numContours
-    curContour = vecLD.contours{cc};
-    X = [curContour(:,1); curContour(end,3)];
-    Y = [curContour(:,2); curContour(end,4)];
-    XY = [X,Y];
-    
-    counter = 1;
+validateattributes(threshParam,{'numeric'},{'scalar','real','finite','nonnegative'});
+threshold = double(threshParam);
+merged = cell(size(vecLD.contours));
+for c = 1:vecLD.numContours
+    merged{c} = mergeRuns(double(vecLD.contours{c}),threshold);
+end
+
+% Retain drawing metadata. Old measurements refer to different segments.
+metadata = {'originalImage','imsize','lineMethod'};
+vecLD = rmfield(vecLD,setdiff(fieldnames(vecLD),metadata));
+vecLD.contours = removeDuplicates(merged);
+vecLD.numContours = numel(vecLD.contours);
+end
+
+function merged = mergeRuns(lines,threshold)
+if isempty(lines)
+    merged = zeros(0,4);
+    return
+end
+if size(lines,1)==1
+    merged = lines;
+    return
+end
+% A contour can contain pen lifts. Fit each connected run independently
+% so no segment is drawn across a gap.
+breaks = find(any(lines(1:end-1,3:4) ~= lines(2:end,1:2),2));
+bounds = [0; breaks(:); size(lines,1)];
+merged = zeros(size(lines));
+count = 0;
+for k = 1:numel(bounds)-1
+    first = bounds(k)+1;
+    last = bounds(k+1);
+    points = [lines(first:last,1:2); lines(last,3:4)];
+    n = size(points,1);
     start = 1;
-    n = size(XY,1);
-    t = start+2;
-    toBeRemoved = [];
-    lineSegs = {};
-    while t<=n
-        t = start+2;
+    while start < n
+        stop = start+2;
+        while stop < n-1 && getDistanceFromLineSegment(points(start:stop,:)) <= threshold
+            stop = stop+1;
+        end
+        % As in fitLineSegments, fold the last two points into the tail.
+        if stop >= n-1
+            finish = n;
+        else
+            finish = stop-1;
+        end
+        count = count+1;
+        merged(count,:) = [points(start,:) points(finish,:)];
+        start = finish;
+    end
+end
+merged = merged(1:count,:);
+end
 
-        stillStraight = true;
-        while(stillStraight)
-            segXY = XY(start:t,:);
-            d = getDistanceFromLineSegment(segXY);
-            if d > threshParam || t >= n
-                stillStraight = false;
-                if n - t  <= 1
-                    t = n+1;
-                end
-                %fprintf('start = %d, end = %d\n',start,t-1);
-                lineSegs{counter} = XY(start:t-1,:);
-                toBeRemoved = [toBeRemoved,start:t-1];
-                counter = counter+1;
-                start = t-1;
-            else
-                t = t+1;
-            end
-
+function contours = removeDuplicates(contours)
+% Compare both endpoints of every segment, including disjoint runs.
+% Empty contours have no nearby candidates and keep their input positions.
+n = numel(contours);
+if n < 2, return; end
+points = cell(n,1);
+bounds = nan(n,4);
+lengths = zeros(n,1);
+for k = 1:n
+    lines = contours{k};
+    if isempty(lines), continue; end
+    xy = [lines(:,1:2); lines(:,3:4)];
+    points{k} = xy;
+    bounds(k,:) = [min(xy,[],1) max(xy,[],1)];
+    step = lines(:,3:4)-lines(:,1:2);
+    % Sum shortest first in both languages. Reversing a contour must not
+    % break a true tie through floating-point reduction order.
+    total = cumsum(sort(sqrt(step(:,1).^2+step(:,2).^2)));
+    lengths(k) = total(end);
+end
+% Longest first, later contour first for equal lengths. Never let a
+% rejected duplicate remove a survivor: proximity is not transitive.
+[~,order] = sortrows([lengths (1:n)'],[-1 -2]);
+pending = true(n,1);
+keep = false(n,1);
+for i = order'
+    if ~pending(i), continue; end
+    pending(i) = false;
+    keep(i) = true;
+    nearby = pending & all(abs(bounds-bounds(i,:)) < 1,2);
+    for j = find(nearby)'
+        if covered(points{i},points{j}) && covered(points{j},points{i})
+            pending(j) = false;
         end
     end
-    startXY = zeros(length(lineSegs),2);
-    endXY = zeros(length(lineSegs),2);
-    for i = 1 : length(lineSegs)
-        curLineSeg = lineSegs{i};
-        startXY(i,:) = curLineSeg(1,:);
-        endXY(i,:) = curLineSeg(end,:);
+end
+contours = contours(keep);
+end
+
+function yes = covered(a,b)
+% Require a strictly subpixel neighbour for every point, in both
+% directions at the call site. Bound memory even for long contours.
+yes = true;
+for k = 1:size(a,1)
+    dx = b(:,1)-a(k,1);
+    dy = b(:,2)-a(k,2);
+    if ~any(sqrt(dx.*dx + dy.*dy) < 1)
+        yes = false;
+        return
     end
-    curSeg = [startXY,endXY];
-    if ~isempty(curSeg)
-        vecLD.contours{cc} = [startXY,endXY];      
-    end
 end
-
- vecLD = removeDuplicatedContours(vecLD);
-end
-
-function vecLD = removeDuplicatedContours(vecLD)
-% vecLD = removeDuplicatedContours(vecLD)
-% Remove contours that are overlapping.
-%
-% Input:
-%   vecLD - vectorized line drawing data structure
-% Output:
-%   vecLD - vectorized line drawing data structure with overlapping
-%   contours removed
-
-% A bidirectional point distance below one requires all four bounding
-% box extrema to differ by less than one. Only compare viable pairs.
-bounds = zeros(vecLD.numContours,4);
-for k = 1:vecLD.numContours
-    lines = vecLD.contours{k};
-    xy = [lines(:,1:2);lines(end,3:4)];
-    bounds(k,:) = [min(xy,[],1),max(xy,[],1)];
-end
-tempLD = computeLength(vecLD);
-finalToBeRemoved = [];
-for i = 1 : vecLD.numContours
-    contour_i = vecLD.contours{i};
-    XY_i = [contour_i(:,1:2);contour_i(end,3:4)];
-    toBeRemoved = [];
-    candidates = find(all(abs(bounds-bounds(i,:)) < 1,2));
-    for j = reshape(candidates(candidates > i),1,[])
-        contour_j = vecLD.contours{j};
-        XY_j = [contour_j(:,1:2);contour_j(end,3:4)];
-        [~,d_j]=knnsearch(XY_i,XY_j);
-        [~,d_i]=knnsearch(XY_j,XY_i);
-        d = max(max(d_i),max(d_j));
-        if d < 1
-            toBeRemoved = [toBeRemoved;j];
-        end
-    end
-    if ~isempty(toBeRemoved)
-        toBeRemoved = [toBeRemoved;i];
-        [~,maxInd]=max(tempLD.contourLengths(toBeRemoved));
-        finalToBeRemoved = [finalToBeRemoved;setdiff(toBeRemoved,toBeRemoved(maxInd))];
-    end       
-end
-
-vecLD.contours(finalToBeRemoved) = [];
-vecLD.numContours = length(vecLD.contours);
-
 end

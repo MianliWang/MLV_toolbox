@@ -22,7 +22,9 @@ if exist('OCTAVE_VERSION','builtin')
     addpath(temp);
 end
 checks = {@test_mlv_angles,@test_mlv_junctions,@test_mlv_statistics,...
-          @test_mlv_geometry,@test_mlv_svg,@test_mlv_images};
+          @test_mlv_geometry,@test_mlv_svg,@test_mlv_images,...
+          @test_portable_raster,@test_portable_medial,...
+          @test_merge_parity,@test_aperture_parity};
 for k = 1:numel(checks)
     tic;
     checks{k}();
