@@ -1,5 +1,5 @@
 function probe_compare()
-addpath('MLVcode','tests/preview');
+addpath('MLVcode'); addpath('tests/preview','-begin'); assert(nargin('renderLinedrawing')==6);
 check_native_raster(false);
 rng(17422);
 count=0;
